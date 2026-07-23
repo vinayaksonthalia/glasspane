@@ -1,0 +1,22 @@
+{
+  "name": "@glasspane/cli",
+  "version": "0.1.0",
+  "description": "GLASSPANE CLI — upload sourcemaps to the symbolicator from CI; generate install snippets.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "glasspane": "./bin/glasspane.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node -e \"console.log('cli: no build step (plain ESM)')\"",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.8"
+  }
+}

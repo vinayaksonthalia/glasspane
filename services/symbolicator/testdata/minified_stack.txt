@@ -1,0 +1,4 @@
+TypeError: Cannot read properties of null (reading 'map')
+    at o (http://localhost:3333/bundle.min.js:1:176)
+    at http://localhost:3333/bundle.min.js:1:252
+    at Object.<anonymous> (http://localhost:3333/bundle.min.js:1:274)
