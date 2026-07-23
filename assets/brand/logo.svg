@@ -1,0 +1,17 @@
+<svg width="220" height="48" viewBox="0 0 220 48" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="GLASSPANE">
+  <defs>
+    <linearGradient id="gp-ray" x1="14" y1="29" x2="50" y2="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5B8DEF"/>
+      <stop offset="1" stop-color="#9AC0FF"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(4,4) scale(0.625)">
+    <rect x="14" y="16" width="36" height="32" rx="7" fill="#5B8DEF" fill-opacity="0.1" stroke="#5B8DEF" stroke-width="4"/>
+    <path d="M19.5 26 L19.5 21.5 A2 2 0 0 1 21.5 19.5 L26 19.5" stroke="#9AC0FF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.8"/>
+    <path d="M4 23 L14 29" stroke="#5B8DEF" stroke-width="3.5" stroke-linecap="round" opacity="0.4"/>
+    <path d="M50 35 L60 41" stroke="#5B8DEF" stroke-width="3.5" stroke-linecap="round" opacity="0.4"/>
+    <path d="M14 29 L50 35" stroke="url(#gp-ray)" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="32" cy="32" r="3.6" fill="#9AC0FF"/>
+  </g>
+  <text x="50" y="32.3" font-family="Inter, -apple-system, sans-serif" font-size="23" font-weight="600" letter-spacing="2.4" fill="#111214">GLASSPANE</text>
+</svg>
