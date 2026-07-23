@@ -1,0 +1,15 @@
+{
+  "name": "demo-webshop",
+  "private": true,
+  "version": "1.4.2",
+  "description": "Meridian — tiny instrumented demo webshop for GLASSPANE (documented faults included)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "start": "node build.js && node server.js",
+    "upload-sourcemaps": "node ../../packages/cli/bin/glasspane.js sourcemap upload --service meridian-web --release 1.4.2 public/dist/shop.min.js.map"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
