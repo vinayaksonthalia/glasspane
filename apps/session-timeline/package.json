@@ -1,0 +1,11 @@
+{
+  "name": "session-timeline",
+  "private": true,
+  "version": "0.1.0",
+  "description": "GLASSPANE Session Timeline viewer — zero-dep key-holding proxy + single-file UI",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/"
+  }
+}

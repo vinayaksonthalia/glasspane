@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GLASSPANE — Session Timeline</title>
+  <style>
+    /* design tokens — research/design-system.md (dark-first, GLASSPANE indigo) */
+    :root {
+      --bg-canvas: #0A0B0D; --bg-surface: #111214; --bg-raised: #17181B;
+      --border-hair: rgba(255,255,255,0.08); --border-def: rgba(255,255,255,0.14);
+      --text-1: #EDEDEF; --text-2: #9A9BA3; --text-3: #6C6D75;
+      --accent: #5B8DEF;
+      --sev-crit: #E5484D; --sev-warn: #F5A623; --sev-ok: #3DD68C; --sev-info: #5B8DEF; --sev-none: #6C6D75;
+      --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg-canvas); color: var(--text-1);
+           font: 14px/1.45 Inter, -apple-system, system-ui, sans-serif; height: 100vh;
+           display: flex; flex-direction: column; overflow: hidden; }
+
+    header { display: flex; align-items: center; gap: 16px; padding: 12px 20px;
+             border-bottom: 1px solid var(--border-hair); flex: none; }
+    .logo { display: flex; align-items: baseline; gap: 8px; }
+    .logo b { font-weight: 600; letter-spacing: -0.01em; }
+    .logo b span { color: var(--accent); }
+    .logo small { color: var(--text-3); font-size: 12px; }
+    #sess-meta { margin-left: auto; display: flex; gap: 18px; font-size: 12px; color: var(--text-2); }
+    #sess-meta b { color: var(--text-1); font-weight: 500; }
+    #sess-meta .mono { font-family: var(--mono); font-size: 11px; }
+
+    .search { display: flex; gap: 8px; padding: 10px 20px; border-bottom: 1px solid var(--border-hair); flex: none; }
+    input[type=text] { flex: 1; max-width: 460px; background: var(--bg-surface); color: var(--text-1);
+      border: 1px solid var(--border-def); border-radius: 6px; padding: 7px 12px;
+      font-family: var(--mono); font-size: 12px; }
+    input[type=text]::placeholder { color: var(--text-3); font-family: Inter, sans-serif; }
+    input[type=text]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(91,141,239,.25); }
+    button.primary { background: var(--accent); color: #fff; border: none; border-radius: 6px;
+      padding: 7px 16px; font-weight: 500; cursor: pointer; font-size: 13px; }
+    button.primary:hover { filter: brightness(1.1); }
+
+    .wrap { flex: 1; display: flex; min-height: 0; }
+    .rail { width: 300px; flex: none; border-right: 1px solid var(--border-hair);
+            overflow-y: auto; padding: 8px 0; }
+    .rail h3 { margin: 6px 16px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+               color: var(--text-3); font-weight: 500; }
+    .evt-item { display: grid; grid-template-columns: 52px 10px 1fr; gap: 8px; align-items: baseline;
+                padding: 6px 16px; cursor: pointer; border-left: 2px solid transparent; }
+    .evt-item:hover { background: var(--bg-raised); }
+    .evt-item.active { background: var(--bg-raised); border-left-color: var(--accent); }
+    .evt-item .t { font-family: var(--mono); font-size: 10px; color: var(--text-3); }
+    .evt-item .dot { width: 8px; height: 8px; border-radius: 50%; align-self: center; }
+    .evt-item .lbl { font-size: 12px; color: var(--text-1); white-space: nowrap; overflow: hidden;
+                     text-overflow: ellipsis; }
+
+    main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+    .lanes { flex: none; padding: 16px 20px 8px; border-bottom: 1px solid var(--border-hair); }
+    .lane { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: center; margin: 5px 0; }
+    .lane .name { font-size: 11px; color: var(--text-2); text-align: right; }
+    .track { position: relative; height: 22px; background: var(--bg-surface);
+             border: 1px solid var(--border-hair); border-radius: 6px; }
+    .chip { position: absolute; top: 3px; height: 14px; min-width: 8px; border-radius: 3px;
+            cursor: pointer; opacity: .9; }
+    .chip:hover { opacity: 1; box-shadow: 0 0 0 2px rgba(91,141,239,.4); }
+    .axis { display: grid; grid-template-columns: 72px 1fr; gap: 10px; margin-top: 2px; }
+    .axis .scale { position: relative; height: 16px; font-family: var(--mono); font-size: 9px; color: var(--text-3); }
+    .axis .scale span { position: absolute; transform: translateX(-50%); }
+
+    .detail { flex: 1; overflow-y: auto; padding: 16px 20px; }
+    .card { background: var(--bg-surface); border: 1px solid var(--border-hair); border-radius: 12px;
+            padding: 14px 16px; max-width: 860px; }
+    .card h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
+               display: flex; align-items: center; gap: 8px; }
+    .card h2 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .card .sub { color: var(--text-2); font-size: 12px; margin-bottom: 10px; }
+    .kv { display: grid; grid-template-columns: 180px 1fr; gap: 4px 14px; font-size: 12px; }
+    .kv .k { color: var(--text-3); }
+    .kv .v { font-family: var(--mono); font-size: 11.5px; color: var(--text-1); word-break: break-all; }
+    .stack { margin-top: 10px; background: var(--bg-canvas); border: 1px solid var(--border-hair);
+             border-radius: 6px; padding: 10px 12px; font-family: var(--mono); font-size: 11px;
+             white-space: pre-wrap; color: var(--sev-crit); }
+    .stack.sym { color: var(--sev-ok); }
+    a.tracelink { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px;
+      color: var(--accent); text-decoration: none; font-size: 12.5px; font-weight: 500; }
+    a.tracelink:hover { text-decoration: underline; }
+
+    .empty { flex: 1; display: flex; align-items: center; justify-content: center; }
+    .empty .box { text-align: center; color: var(--text-2); font-size: 13px; max-width: 520px; }
+    .empty .box b { display: block; color: var(--text-1); font-weight: 500; margin-bottom: 4px; }
+    .empty .box .mono { font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+    .skel { background: linear-gradient(90deg, var(--bg-surface) 25%, var(--bg-raised) 50%, var(--bg-surface) 75%);
+            background-size: 200% 100%; animation: sh 1.2s infinite; border-radius: 6px; }
+    @keyframes sh { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo"><b>GLASS<span>PANE</span></b><small>session timeline</small></div>
+    <div id="sess-meta"></div>
+  </header>
+
+  <div class="search">
+    <input id="sid" type="text" placeholder="Paste a session.id — from any GLASSPANE span/log in SigNoz, or Glasspane.sessionId" />
+    <button class="primary" id="load">Load session</button>
+  </div>
+
+  <div class="wrap">
+    <nav class="rail" id="rail"></nav>
+    <main id="main">
+      <div class="empty" id="empty">
+        <div class="box">
+          <b>No session loaded</b>
+          Paste a <span class="mono">session.id</span> above — the whole journey (pages,
+          clicks, fetches, errors) is assembled across traces via
+          <span class="mono">/api/v5/query_range</span>.<br /><br />
+          <span class="mono" id="recent"></span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const SEV = { page: "var(--sev-info)", fetch: "var(--sev-ok)", click: "var(--sev-warn)",
+                  error: "var(--sev-crit)", other: "var(--sev-none)" };
+    // SECURITY: every telemetry-derived string is attacker-controlled (an end user of the
+    // monitored page can throw new Error('<img onerror=…>')). Everything interpolated
+    // into innerHTML MUST pass through esc().
+    const esc = (s) => String(s).replace(/[&<>"']/g,
+      (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    const railEl = document.getElementById("rail");
+    const mainEl = document.getElementById("main");
+    let SIGNOZ_URL = "http://localhost:8080";
+    fetch("/config").then(r => r.json()).then(c => { SIGNOZ_URL = c.signozUrl; }).catch(() => {});
+
+    async function qr(body) {
+      const r = await fetch("/signoz/query_range", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      if (!r.ok) {
+        const detail = await r.text().catch(() => "");
+        throw new Error("query_range " + r.status + (detail ? ": " + detail.slice(0, 300) : ""));
+      }
+      return r.json();
+    }
+
+    const now = () => Date.now();
+    function spanQuery(sid, start, end) {
+      return { schemaVersion: "v1", start, end, requestType: "raw",
+        compositeQuery: { queries: [{ type: "builder_query", spec: {
+          name: "A", signal: "traces",
+          filter: { expression: `session.id = '${sid}'` },
+          selectFields: [
+            { name: "name", fieldContext: "span", fieldDataType: "string", signal: "traces" },
+            { name: "trace_id", fieldContext: "span", fieldDataType: "string", signal: "traces" },
+            { name: "span_id", fieldContext: "span", fieldDataType: "string", signal: "traces" },
+            { name: "duration_nano", fieldContext: "span", fieldDataType: "number", signal: "traces" },
+            { name: "page.route", fieldContext: "tag", fieldDataType: "string", signal: "traces" },
+            { name: "url.full", fieldContext: "tag", fieldDataType: "string", signal: "traces" },
+            { name: "http.request.method", fieldContext: "tag", fieldDataType: "string", signal: "traces" },
+            { name: "http.response.status_code", fieldContext: "tag", fieldDataType: "number", signal: "traces" },
+            { name: "interaction.target", fieldContext: "tag", fieldDataType: "string", signal: "traces" },
+            { name: "interaction.rage_click", fieldContext: "tag", fieldDataType: "bool", signal: "traces" },
+            { name: "interaction.dead_click", fieldContext: "tag", fieldDataType: "bool", signal: "traces" },
+            { name: "interaction.request_count", fieldContext: "tag", fieldDataType: "number", signal: "traces" },
+            { name: "user.pseudo_id", fieldContext: "tag", fieldDataType: "string", signal: "traces" },
+            { name: "feature_flags", fieldContext: "tag", fieldDataType: "string", signal: "traces" },
+          ],
+          order: [{ key: { name: "timestamp" }, direction: "asc" }], limit: 500,
+        } }] } };
+    }
+    function logQuery(sid, start, end) {
+      return { schemaVersion: "v1", start, end, requestType: "raw",
+        compositeQuery: { queries: [{ type: "builder_query", spec: {
+          name: "A", signal: "logs",
+          filter: { expression: `session.id = '${sid}'` },
+          order: [{ key: { name: "timestamp" }, direction: "asc" }], limit: 200,
+        } }] } };
+    }
+
+    function classify(ev) {
+      if (ev.kind === "log") return "error";
+      const n = ev.name || "";
+      if (n === "page.load" || n === "route.change") return "page";
+      if (n.startsWith("HTTP")) return "fetch";
+      if (n === "user.click" || n === "user.interaction") return "click";
+      return "other";
+    }
+    function label(ev) {
+      if (ev.kind === "log") return (ev.body || "error").slice(0, 60);
+      const a = ev.attrs || {};
+      if (ev.name === "user.click" || ev.name === "user.interaction") {
+        const kind = a["interaction.rage_click"] === true || a["interaction.rage_click"] === "true" ? "rage click" :
+                     a["interaction.dead_click"] === true || a["interaction.dead_click"] === "true" ? "dead click" : "click";
+        return `${kind} · ${a["interaction.target"] || ""}`;
+      }
+      if (ev.name.startsWith("HTTP")) {
+        let path = a["url.full"] || "";
+        try { path = new URL(path, "http://x").pathname; } catch {}
+        return `${ev.name} ${path}${ev.durMs >= 500 ? ` · ${(ev.durMs / 1000).toFixed(1)}s` : ""}`;
+      }
+      if (ev.name === "page.load") return `page load · ${a["page.route"] || "/"}`;
+      if (ev.name === "route.change") return `route → ${a["route.to"] || a["page.route"] || ""}`;
+      return ev.name;
+    }
+    const fmtT = (ms) => new Date(ms).toISOString().slice(11, 23);
+
+    async function load(sid) {
+      railEl.innerHTML = '<h3>Timeline</h3>' + Array.from({ length: 8 }, () =>
+        '<div class="evt-item"><div class="skel" style="height:10px;width:40px"></div><div></div><div class="skel" style="height:10px"></div></div>').join("");
+      const end = now(), start = end - 24 * 3600e3;
+      const [spans, logs] = await Promise.all([qr(spanQuery(sid, start, end)), qr(logQuery(sid, start, end))]);
+      const evs = [];
+      for (const r of spans.data.data.results[0].rows || []) {
+        const d = r.data;
+        evs.push({ kind: "span", name: d.name, t: Date.parse(d.timestamp),
+          durMs: (Number(d.duration_nano) || 0) / 1e6, traceId: d.trace_id, spanId: d.span_id,
+          attrs: d });
+      }
+      for (const r of logs.data.data.results[0].rows || []) {
+        const d = r.data;
+        evs.push({ kind: "log", name: "error", t: Math.round(Number(d.timestamp) / 1e6),
+          durMs: 0, traceId: d.trace_id || "", body: d.body,
+          attrs: Object.assign({}, d.attributes_string, d.attributes_bool, d.resources_string) });
+      }
+      evs.sort((a, b) => a.t - b.t);
+      render(sid, evs);
+    }
+
+    function render(sid, evs) {
+      if (!evs.length) {
+        mainEl.innerHTML = `<div class="empty"><div class="box"><b>No events for this session</b>
+          Check the id, or widen the window (viewer looks back 24 h).</div></div>`;
+        railEl.innerHTML = "";
+        return;
+      }
+      const t0 = evs[0].t, t1 = Math.max(...evs.map(e => e.t + e.durMs)), span = Math.max(t1 - t0, 1000);
+      const user = (evs.find(e => (e.attrs || {})["user.pseudo_id"]) || { attrs: {} }).attrs["user.pseudo_id"] || "";
+      const errors = evs.filter(e => classify(e) === "error").length;
+      document.getElementById("sess-meta").innerHTML =
+        `<span>session <b class="mono">${esc(sid.slice(0, 8))}…</b></span>` +
+        `<span>user <b class="mono">${esc(String(user).slice(0, 8))}…</b></span>` +
+        `<span><b>${evs.length}</b> events</span>` +
+        `<span style="color:${errors ? "var(--sev-crit)" : "var(--sev-ok)"}">${errors} errors</span>` +
+        `<span><b>${(span / 1000).toFixed(1)}s</b> span</span>`;
+
+      railEl.innerHTML = "<h3>Timeline</h3>" + evs.map((e, i) => {
+        const c = classify(e);
+        return `<div class="evt-item" data-i="${i}" tabindex="0" role="button">
+          <span class="t">${fmtT(e.t).slice(0, 8)}</span>
+          <span class="dot" style="background:${SEV[c]}"></span>
+          <span class="lbl">${esc(label(e))}</span></div>`;
+      }).join("");
+
+      const laneOrder = ["page", "click", "fetch", "error"];
+      const lanes = laneOrder.map(l => {
+        const chips = evs.map((e, i) => ({ e, i })).filter(x => classify(x.e) === l).map(x => {
+          const left = ((x.e.t - t0) / span) * 100;
+          const w = Math.max((x.e.durMs / span) * 100, 0.8);
+          return `<div class="chip" data-i="${x.i}" title="${esc(label(x.e))}"
+            style="left:${Math.min(left, 99)}%;width:${w}%;background:${SEV[l]}"></div>`;
+        }).join("");
+        return `<div class="lane"><div class="name">${l === "fetch" ? "fetches" : l + "s"}</div><div class="track">${chips}</div></div>`;
+      }).join("");
+      const ticks = 5, scale = Array.from({ length: ticks + 1 }, (_, i) =>
+        `<span style="left:${(i / ticks) * 100}%">+${((span * i / ticks) / 1000).toFixed(1)}s</span>`).join("");
+      mainEl.innerHTML = `<div class="lanes">${lanes}
+          <div class="axis"><div></div><div class="scale">${scale}</div></div></div>
+        <div class="detail" id="detail"></div>`;
+
+      const select = (i) => {
+        document.querySelectorAll(".evt-item").forEach(el => el.classList.toggle("active", el.dataset.i == i));
+        const e = evs[i], c = classify(e), a = e.attrs || {};
+        const kv = Object.entries(a).filter(([k]) => !k.startsWith("telemetry.")).slice(0, 18)
+          .map(([k, v]) => `<div class="k">${esc(k)}</div><div class="v">${esc(String(v).slice(0, 300))}</div>`).join("");
+        const stack = a["exception.stacktrace.symbolicated"] || a["exception.stacktrace"];
+        // severity colors are sacred: green ONLY when symbolication actually resolved
+        // (the symbolicator writes the .symbolicated attr even for unresolved stacks).
+        const symOk = a["stack.symbolicated"] === true || a["stack.symbolicated"] === "true";
+        const link = e.traceId ? `<a class="tracelink" target="_blank"
+            href="${SIGNOZ_URL}/trace/${encodeURIComponent(e.traceId)}">Open trace ${esc(e.traceId.slice(0, 12))}… in SigNoz →</a>` : "";
+        document.getElementById("detail").innerHTML = `<div class="card">
+          <h2><span class="dot" style="background:${SEV[c]}"></span>${esc(label(e))}</h2>
+          <div class="sub">${new Date(e.t).toISOString()} · ${e.durMs ? e.durMs.toFixed(0) + " ms" : "instant"}
+            ${symOk ? " · <span style='color:var(--sev-ok)'>symbolicated ✓</span>" : ""}</div>
+          <div class="kv">${kv}</div>
+          ${stack ? `<div class="stack ${symOk ? "sym" : ""}">${esc(stack)}</div>` : ""}
+          ${link}</div>`;
+      };
+      document.querySelectorAll("[data-i]").forEach(el => {
+        el.addEventListener("click", () => select(el.dataset.i));
+        el.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(el.dataset.i); }
+        });
+      });
+      const firstErr = evs.findIndex(e => classify(e) === "error");
+      select(firstErr >= 0 ? firstErr : 0);
+    }
+
+    document.getElementById("load").addEventListener("click", () => {
+      const sid = document.getElementById("sid").value.trim();
+      if (sid) load(sid).catch(err => {
+        mainEl.innerHTML = `<div class="empty"><div class="box"><b>Query failed</b>${esc(String(err && err.message || err))}</div></div>`;
+        railEl.innerHTML = "";
+      });
+    });
+    document.getElementById("sid").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("load").click();
+    });
+
+    // empty state: list recent sessions (never a blank pane — and never a SILENT death:
+    // on failure we say so instead of swallowing it, per design-system §3.1)
+    (async () => {
+      const recentEl = document.getElementById("recent");
+      try {
+        const end = now(), start = end - 3600e3;
+        // name = 'page.load' narrows the group-by scan (the unfiltered EXISTS group-by
+        // over an hour of traces has OOM'd ClickHouse on modest machines)
+        const r = await qr({ schemaVersion: "v1", start, end, requestType: "scalar",
+          compositeQuery: { queries: [{ type: "builder_query", spec: {
+            name: "A", signal: "traces",
+            filter: { expression: "name = 'page.load' AND session.id EXISTS" },
+            aggregations: [{ expression: "count()" }],
+            groupBy: [{ name: "session.id", fieldContext: "tag", fieldDataType: "string", signal: "traces" }],
+            limit: 5,
+          } }] } });
+        const rows = (r.data.data.results[0].data || []).map(x => x[0]);
+        if (rows.length) {
+          recentEl.innerHTML = "recent sessions:<br>" + rows.map(s =>
+            `<a href="#" class="recent-sid" data-sid="${esc(s)}" style="color:var(--accent)">${esc(s)}</a>`).join("<br>");
+          recentEl.querySelectorAll(".recent-sid").forEach(a => a.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            document.getElementById("sid").value = a.dataset.sid;
+            document.getElementById("load").click();
+          }));
+        } else {
+          recentEl.textContent = "no sessions in the last hour — click around the demo shop with ?otlp=1 first";
+        }
+      } catch (err) {
+        const status = /query_range (\d+)/.exec(String(err && err.message || err));
+        recentEl.textContent = `couldn't load recent sessions (${status ? "HTTP " + status[1] : "network error"}) — paste an id instead`;
+      }
+    })();
+  </script>
+</body>
+</html>
