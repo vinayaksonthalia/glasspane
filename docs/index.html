@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Meridian — Everyday goods, made well</title>
+  <style>
+    /* Deliberately a credible, warm, premium store (design-system §2c): NOT dev-tool
+       styled — the real-store vs. dark-observability-tool contrast IS the demo.
+       Fully self-contained: system fonts, CSS/SVG art only, no external requests. */
+    :root {
+      --paper: #FAF9F7; --card: #FFFFFF; --ink: #22261F; --muted: #6E7268; --soft: #9A9E94;
+      --line: #E9E6DF; --line-strong: #D8D4CA;
+      --brand: #2F5D50; --brand-deep: #24493F; --brand-soft: #EAF1EE; --brand-tint: #F2F6F4;
+      --accent-warm: #C77B4A; --danger: #B4423E; --star: #D9A441;
+      --radius: 12px;
+      --shadow: 0 1px 2px rgba(34,38,31,.04), 0 8px 28px rgba(34,38,31,.07);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink);
+           font: 15px/1.55 -apple-system, "Segoe UI", Inter, sans-serif;
+           -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+
+    /* ---------- announcement + header ---------- */
+    .announce { background: var(--brand-deep); color: #ECF3F0; text-align: center;
+                font-size: 12.5px; letter-spacing: .02em; padding: 7px 16px; }
+    .announce b { color: #fff; font-weight: 600; }
+    .topbar { background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+              border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 30; }
+    .topbar-in { max-width: 1120px; margin: 0 auto; padding: 12px 24px;
+                 display: flex; align-items: center; gap: 22px; }
+    .wordmark { font-size: 20px; font-weight: 700; letter-spacing: .08em; white-space: nowrap; }
+    .wordmark span { color: var(--brand); }
+    .wordmark small { display: block; font-size: 9px; font-weight: 500; letter-spacing: .28em;
+                      color: var(--soft); text-transform: uppercase; margin-top: -2px; }
+    nav.main { display: flex; gap: 18px; font-size: 13.5px; color: var(--muted); }
+    nav.main a { padding: 6px 2px; border-bottom: 2px solid transparent; }
+    nav.main a:hover { color: var(--ink); border-bottom-color: var(--brand); }
+    nav.main a.active { color: var(--ink); border-bottom-color: var(--brand); font-weight: 600; }
+    .search { margin-left: auto; position: relative; }
+    .search input { font: inherit; font-size: 13px; width: 200px; padding: 8px 12px 8px 32px;
+                    border: 1px solid var(--line); border-radius: 999px; background: var(--paper);
+                    transition: width .2s, border-color .15s; }
+    .search input:focus { outline: none; border-color: var(--brand); width: 240px;
+                          box-shadow: 0 0 0 3px rgba(47,93,80,.12); }
+    .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+                  width: 14px; height: 14px; stroke: var(--soft); fill: none; stroke-width: 2;
+                  pointer-events: none; }
+    .cart-btn { position: relative; display: inline-flex; align-items: center; gap: 8px;
+                border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+                padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .cart-btn:hover { border-color: var(--brand); }
+    .cart-btn svg { width: 16px; height: 16px; stroke: var(--ink); fill: none; stroke-width: 1.8; }
+    #cart-count { min-width: 18px; height: 18px; border-radius: 999px; background: var(--brand);
+                  color: #fff; font-size: 11px; font-weight: 700; display: inline-flex;
+                  align-items: center; justify-content: center; padding: 0 5px; }
+    #cart-count.empty { background: var(--line-strong); color: var(--muted); }
+    .mode { font-size: 11px; color: var(--soft); white-space: nowrap; }
+
+    /* ---------- hero ---------- */
+    .hero { max-width: 1120px; margin: 26px auto 0; padding: 0 24px; }
+    .hero-in { position: relative; overflow: hidden; border-radius: 18px;
+               background: linear-gradient(115deg, #24493F 0%, #2F5D50 55%, #47755F 100%);
+               color: #F2F6F3; padding: 52px 48px; box-shadow: var(--shadow); }
+    .hero-in h1 { margin: 0 0 10px; font-size: 36px; line-height: 1.12; font-weight: 700;
+                  letter-spacing: -.015em; max-width: 480px; }
+    .hero-in p { margin: 0 0 22px; max-width: 430px; color: #CFE0D8; font-size: 15.5px; }
+    .hero-cta { display: inline-block; background: #fff; color: var(--brand-deep);
+                font-weight: 600; font-size: 14px; border-radius: 999px; padding: 11px 22px;
+                border: none; cursor: pointer; }
+    .hero-cta:hover { background: #EAF1EE; }
+    .hero-art { position: absolute; right: -20px; bottom: -30px; width: 360px; opacity: .9;
+                pointer-events: none; }
+    .hero-badges { display: flex; gap: 22px; margin: 14px 24px 0; padding: 14px 26px;
+                   max-width: 1072px; margin-inline: auto; flex-wrap: wrap;
+                   font-size: 12.5px; color: var(--muted); justify-content: center; }
+    .hero-badges span { display: inline-flex; align-items: center; gap: 7px; }
+    .hero-badges svg { width: 15px; height: 15px; stroke: var(--brand); fill: none; stroke-width: 1.8; }
+
+    /* ---------- shop layout ---------- */
+    .shop { max-width: 1120px; margin: 8px auto 0; padding: 24px;
+            display: grid; grid-template-columns: 1fr 320px; gap: 28px; align-items: start; }
+    .grid-head { display: flex; align-items: baseline; gap: 12px; margin: 4px 0 16px; }
+    .grid-head h2 { margin: 0; font-size: 21px; letter-spacing: -.01em; }
+    .grid-head .count { color: var(--soft); font-size: 12.5px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 20px; }
+
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+            overflow: hidden; display: flex; flex-direction: column;
+            transition: box-shadow .18s, transform .18s, border-color .18s; }
+    .card:hover { box-shadow: var(--shadow); transform: translateY(-2px); border-color: var(--line-strong); }
+    .card .art { height: 168px; display: flex; align-items: center; justify-content: center; position: relative; }
+    .card .art svg { width: 92px; height: 92px; }
+    .card .tag { position: absolute; top: 10px; left: 10px; background: rgba(255,255,255,.85);
+                 border: 1px solid var(--line); color: var(--muted); font-size: 10.5px;
+                 font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+                 border-radius: 999px; padding: 3px 9px; }
+    .card .flag { position: absolute; top: 10px; right: 10px; font-size: 10.5px; font-weight: 700;
+                  letter-spacing: .06em; text-transform: uppercase; border-radius: 999px;
+                  padding: 3px 9px; color: #fff; }
+    .card .flag.new { background: var(--brand); }
+    .card .flag.sale { background: var(--accent-warm); }
+    .price .was { color: var(--soft); text-decoration: line-through; font-weight: 500;
+                  font-size: 12px; margin-left: 6px; }
+    .a1 { background: linear-gradient(140deg, #EAF1EE, #D3E2DB); }
+    .a2 { background: linear-gradient(140deg, #F3EDE4, #E5D8C2); }
+    .a3 { background: linear-gradient(140deg, #EDEFF4, #D6DCE9); }
+    .a4 { background: linear-gradient(140deg, #F4EDED, #E6D5D1); }
+    .a5 { background: linear-gradient(140deg, #F6F0E6, #EBDDC4); }
+    .a6 { background: linear-gradient(140deg, #E9F1F1, #CFE1E0); }
+    .a7 { background: linear-gradient(140deg, #F0EFF6, #DCD9EC); }
+    .a8 { background: linear-gradient(140deg, #EFF3EA, #DAE5CF); }
+    .card .body { padding: 13px 15px 15px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .card h3 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.005em; }
+    .card .blurb { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; flex: 1; }
+    .stars { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--soft); }
+    .stars b { color: var(--star); font-size: 12px; letter-spacing: 1px; }
+    .price-row { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+    .price { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .price small { color: var(--soft); font-weight: 500; font-size: 11px; }
+
+    button { cursor: pointer; font: inherit; font-size: 13.5px; border-radius: 9px;
+             padding: 8px 14px; border: 1px solid var(--line); background: var(--card);
+             transition: border-color .15s, background .15s, filter .15s; }
+    button:hover { border-color: var(--brand); }
+    button.buy { background: var(--brand); border-color: var(--brand); color: #fff;
+                 font-weight: 600; font-size: 12.5px; padding: 7px 13px; border-radius: 999px; }
+    button.buy:hover { filter: brightness(1.1); }
+    button.buy:active { transform: scale(.97); }
+    #checkout { background: var(--brand); border-color: var(--brand); color: #fff;
+                font-weight: 600; padding: 11px 14px; font-size: 14px; }
+    #checkout:hover { filter: brightness(1.1); }
+    #checkout:disabled { opacity: .7; cursor: progress; }
+    .danger { color: var(--danger); border-color: #E4C9C7; background: #FBF4F4; font-size: 12.5px; }
+    .danger:hover { border-color: var(--danger); }
+
+    /* ---------- cart ---------- */
+    aside.cart { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+                 padding: 20px; position: sticky; top: 76px; box-shadow: var(--shadow); }
+    aside.cart h2 { margin: 0 0 12px; font-size: 16.5px; display: flex; align-items: center; gap: 8px; }
+    aside.cart h2 svg { width: 17px; height: 17px; stroke: var(--brand); fill: none; stroke-width: 1.8; }
+    #cart-items { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+    #cart-items li { padding: 8px 0; border-bottom: 1px dashed var(--line);
+                     display: flex; justify-content: space-between; gap: 10px; }
+    #cart-items li .qty { color: var(--soft); font-size: 12px; }
+    #cart-items li .amt { font-variant-numeric: tabular-nums; font-weight: 600; }
+    #cart-items li.hint { border: none; color: var(--muted); display: block;
+                          text-align: center; padding: 18px 6px 6px; font-size: 13px; }
+    #cart-items li.hint svg { width: 38px; height: 38px; stroke: var(--line-strong); fill: none;
+                              stroke-width: 1.4; display: block; margin: 0 auto 8px; }
+    .totals { margin: 10px 0 14px; font-size: 13px; color: var(--muted); display: grid; gap: 5px; }
+    .totals div { display: flex; justify-content: space-between; }
+    .totals .grand { color: var(--ink); font-weight: 700; font-size: 14.5px;
+                     border-top: 1px solid var(--line); padding-top: 8px; margin-top: 3px; }
+    .totals .amt { font-variant-numeric: tabular-nums; }
+    .totals[hidden], .free-ship[hidden], #free-ship[hidden] { display: none; }
+    .free-ship { font-size: 11.5px; color: var(--brand); background: var(--brand-tint);
+                 border-radius: 8px; padding: 6px 10px; margin-bottom: 12px; text-align: center; }
+    .cart-actions { display: grid; gap: 8px; }
+    form#newsletter { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--line);
+                      display: grid; gap: 8px; }
+    form#newsletter label { font-size: 12.5px; font-weight: 600; }
+    form#newsletter .sub { font-size: 11.5px; color: var(--soft); margin: -4px 0 2px; }
+    form#newsletter input { font: inherit; font-size: 13px; padding: 8px 11px;
+      border: 1px solid var(--line); border-radius: 9px; background: var(--paper); width: 100%; }
+    form#newsletter input:focus { outline: none; border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(47,93,80,.1); }
+    form#newsletter input.invalid { border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(180,66,62,.12); }
+    .form-msg { margin: -2px 0 0; font-size: 12px; min-height: 0; }
+    .form-msg.ok { color: var(--brand); background: var(--brand-tint); border-radius: 8px;
+                   padding: 7px 10px; }
+    .form-msg.err { color: var(--danger); }
+    .totals .promo-row { color: var(--brand); }
+
+    /* order-status modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(34,38,31,.45); z-index: 60;
+                     display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay[hidden] { display: none; }
+    .modal { background: var(--card); border-radius: 16px; box-shadow: var(--shadow);
+             padding: 24px 26px; width: 100%; max-width: 420px; position: relative; }
+    .modal h3 { margin: 0 0 4px; font-size: 17px; }
+    .modal .order-meta { color: var(--muted); font-size: 12.5px; margin: 0 0 16px; }
+    .modal-close { position: absolute; top: 12px; right: 12px; border: none; background: none;
+                   font-size: 20px; line-height: 1; color: var(--soft); padding: 6px 9px; }
+    .modal-close:hover { color: var(--ink); }
+    .steps { list-style: none; margin: 0; padding: 0; }
+    .steps li { position: relative; padding: 0 0 22px 28px; font-size: 13.5px; }
+    .steps li:last-child { padding-bottom: 0; }
+    .steps li::before { content: ""; position: absolute; left: 7px; top: 18px; bottom: 0;
+                        width: 2px; background: var(--line); }
+    .steps li:last-child::before { display: none; }
+    .steps .dot { position: absolute; left: 0; top: 2px; width: 16px; height: 16px;
+                  border-radius: 50%; border: 2px solid var(--line-strong); background: var(--card);
+                  box-sizing: border-box; }
+    .steps li.done .dot { background: var(--brand); border-color: var(--brand); }
+    .steps li.done .dot::after { content: "✓"; color: #fff; font-size: 9px; position: absolute;
+                                 inset: 0; display: flex; align-items: center; justify-content: center; }
+    .steps li.current .dot { border-color: var(--brand); box-shadow: 0 0 0 4px rgba(47,93,80,.15); }
+    .steps .when { display: block; color: var(--soft); font-size: 11.5px; }
+    .modal .empty-order { text-align: center; color: var(--muted); font-size: 13.5px;
+                          padding: 18px 6px 8px; }
+    .modal .empty-order svg { width: 40px; height: 40px; stroke: var(--line-strong); fill: none;
+                              stroke-width: 1.4; display: block; margin: 0 auto 10px; }
+
+    /* demo-controls card: the faults, labeled honestly */
+    .demo-card { max-width: 1120px; margin: 6px auto 0; padding: 0 24px 8px; }
+    .demo-card .hint { font-size: 12.5px; color: var(--muted); background: var(--brand-soft);
+      border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+    .demo-card b { color: var(--ink); }
+    .demo-card .mono { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; }
+
+    .empty-grid { grid-column: 1 / -1; text-align: center; color: var(--muted);
+                  padding: 48px 20px; border: 1px dashed var(--line-strong); border-radius: 14px; }
+    .empty-grid b { display: block; color: var(--ink); margin-bottom: 4px; }
+
+    /* ---------- footer ---------- */
+    footer { border-top: 1px solid var(--line); background: var(--card); margin-top: 34px; }
+    .foot-grid { max-width: 1120px; margin: 0 auto; padding: 34px 24px 26px;
+                 display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 24px; }
+    .foot-grid h4 { margin: 0 0 10px; font-size: 12px; letter-spacing: .08em;
+                    text-transform: uppercase; color: var(--soft); }
+    .foot-grid ul { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--muted);
+                    display: grid; gap: 7px; }
+    .foot-grid a:hover { color: var(--ink); }
+    .foot-brand p { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); max-width: 260px; }
+    .fineprint { border-top: 1px solid var(--line); }
+    .fineprint .in { max-width: 1120px; margin: 0 auto; padding: 14px 24px; font-size: 12px;
+                     color: var(--soft); display: flex; justify-content: space-between; gap: 12px;
+                     flex-wrap: wrap; }
+
+    /* ---------- responsive ---------- */
+    @media (max-width: 900px) {
+      .shop { grid-template-columns: 1fr; }
+      aside.cart { position: static; order: -1; }
+      .hero-art { display: none; }
+      .foot-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      nav.main { display: none; }
+      .search input { width: 120px; }
+      .search input:focus { width: 150px; }
+      .hero-in { padding: 34px 26px; }
+      .hero-in h1 { font-size: 27px; }
+      .topbar-in { gap: 12px; padding: 10px 16px; }
+      .mode { display: none; }
+    }
+
+    .family-bar{max-width:1120px;margin:0 auto;padding:14px 24px 28px;display:flex;
+      align-items:center;gap:9px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+    .family-bar a{color:var(--brand);font-weight:600}
+    .family-bar a:hover{text-decoration:underline}
+    .family-bar .fam-label{color:var(--ink);font-weight:600}
+    .family-bar .fam-dot{color:var(--soft)}
+    .family-bar .fam-sub,.family-bar .fam-sub a{color:var(--soft);font-weight:500}
+    .family-bar .fam-note{margin-left:auto;color:var(--soft)}
+    @media (max-width:700px){.family-bar .fam-note{margin-left:0}}
+  </style>
+</head>
+<body>
+  <div class="announce">Autumn drop is live — <b>free shipping over $40</b> · 30-day easy returns</div>
+  <div class="topbar">
+    <div class="topbar-in">
+      <a class="wordmark" href="/">MERIDI<span>A</span>N<small>Goods&nbsp;Co.</small></a>
+      <nav class="main" aria-label="Shop sections">
+        <a href="#products" data-filter="new">New in</a><a href="#products" data-filter="home">Home</a><a href="#products" data-filter="apparel">Apparel</a><a href="#products" data-filter="sale">Sale</a>
+      </nav>
+      <div class="search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Search the shop" aria-label="Search products" />
+      </div>
+      <button class="cart-btn" id="cart-btn" aria-label="Cart">
+        <svg viewBox="0 0 24 24"><path d="M6 7h12l-1.2 12.2a1.6 1.6 0 0 1-1.6 1.5H8.8a1.6 1.6 0 0 1-1.6-1.5L6 7Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>
+        Cart <span id="cart-count" class="empty">0</span>
+      </button>
+      <span class="mode" id="mode"></span>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-in">
+      <h1>Everyday goods,<br />made well.</h1>
+      <p>Small-batch objects for slow mornings and long weeks. Designed in the studio,
+         built to be used daily — never to be replaced yearly.</p>
+      <button class="hero-cta" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Shop the collection</button>
+      <svg class="hero-art" viewBox="0 0 360 260" aria-hidden="true">
+        <g fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2.5" stroke-linecap="round">
+          <path d="M70 210h180"/>
+          <path d="M110 210V120a18 18 0 0 1 18-18h44a18 18 0 0 1 18 18v90"/>
+          <path d="M190 132h18a16 16 0 0 1 0 32h-18"/>
+          <path d="M124 88c0-10 12-10 12-20s-12-10-12-20" opacity=".7"/>
+          <path d="M152 88c0-10 12-10 12-20s-12-10-12-20" opacity=".7"/>
+          <circle cx="282" cy="90" r="34" opacity=".55"/>
+          <path d="M282 60v-16M282 136v-16M312 90h16M236 90h16" opacity=".55"/>
+        </g>
+      </svg>
+    </div>
+    <div class="hero-badges">
+      <span><svg viewBox="0 0 24 24"><path d="M3 8h13v9H3zM16 11h4l1 3v3h-5"/><circle cx="7" cy="17" r="1.6"/><circle cx="18" cy="17" r="1.6"/></svg>Free shipping over $40</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 2.5 5.8"/><path d="M4 18v-6h6"/></svg>30-day returns</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 3 4 7v6c0 4.5 3.4 7.4 8 8 4.6-.6 8-3.5 8-8V7z"/></svg>2-year guarantee</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 21c-5-3.5-8-6.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 3.5C20 14.2 17 17.5 12 21Z"/></svg>Carbon-neutral studio</span>
+    </div>
+  </div>
+
+  <div class="shop">
+    <div>
+      <div class="grid-head" id="products-anchor">
+        <h2>The collection</h2>
+        <span class="count" id="product-count"></span>
+      </div>
+      <div class="grid" id="products">loading…</div>
+    </div>
+
+    <aside class="cart" aria-label="Shopping cart">
+      <h2><svg viewBox="0 0 24 24"><path d="M6 7h12l-1.2 12.2a1.6 1.6 0 0 1-1.6 1.5H8.8a1.6 1.6 0 0 1-1.6-1.5L6 7Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>Your cart</h2>
+      <ul id="cart-items"><li class="hint"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1.2 12.2a1.6 1.6 0 0 1-1.6 1.5H8.8a1.6 1.6 0 0 1-1.6-1.5L6 7Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>Your cart is empty —<br/>the good stuff is one click away.</li></ul>
+      <div class="totals" id="totals" hidden>
+        <div><span>Subtotal</span><span class="amt" id="subtotal"></span></div>
+        <div><span>Shipping</span><span class="amt" id="shipping"></span></div>
+        <div class="grand"><span>Total</span><span class="amt" id="grand-total"></span></div>
+      </div>
+      <div class="free-ship" id="free-ship" hidden></div>
+      <div class="cart-actions">
+        <button id="checkout">Checkout</button>
+        <button id="break" class="danger">Break the cart (demo fault)</button>
+        <button id="dead-button">Track my order</button>
+      </div>
+      <form id="newsletter" novalidate onsubmit="return false">
+        <label for="email">Get 10% off your first order</label>
+        <p class="sub">One thoughtful email a month. No noise.</p>
+        <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="off" />
+        <p class="form-msg" id="newsletter-msg" role="status"></p>
+        <input id="promo" name="promo" type="text" placeholder="Promo code — try AUTUMN10" autocomplete="off" />
+        <p class="form-msg" id="promo-msg" role="status"></p>
+        <button id="subscribe">Subscribe</button>
+      </form>
+    </aside>
+  </div>
+
+  <div class="demo-card">
+    <p class="hint">
+      <b>This store is a live observability demo.</b> Demo faults: <b>Break the cart</b>
+      throws a minified TypeError (→ error log → symbolicator), <b>Checkout</b> hits a
+      deliberately slow 2.5 s endpoint (→ the stitched slow trace). Rage-click
+      <b>Track my order</b> 4× fast (→ rage span — it also opens a real order-status
+      panel), and the footer's decorative links go nowhere (→ dead clicks). Filters,
+      promo codes and the newsletter all emit <span class="mono">Glasspane.track()</span>
+      events. Every click you make is real telemetry — <b>open your browser's DevTools console</b> to watch each interaction become an OpenTelemetry span.
+      <br /><b>Static export note:</b> this page runs with no backend, so <b>Checkout</b> plays a clearly-labelled <em>simulated</em> 2.5 s flow (the console logs the interception); everything else — the SDK, break-the-cart, rage-clicks, filters, promo codes — is the real thing.
+    </p>
+  </div>
+
+  <footer>
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <span class="wordmark">MERIDI<span style="color:var(--brand)">A</span>N</span>
+        <p>Everyday goods, made well. Designed for the small rituals — coffee, notes,
+           warm socks — and instrumented end to end by GLASSPANE.</p>
+      </div>
+      <div><h4>Shop</h4><ul><li><a href="#products">New in</a></li><li><a href="#products">Home goods</a></li><li><a href="#products">Apparel</a></li><li><a href="#products">Gift cards</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="#">Our studio</a></li><li><a href="#">Journal</a></li><li><a href="#">Sustainability</a></li><li><a href="#">Careers</a></li></ul></div>
+      <div><h4>Support</h4><ul><li><a href="#">Shipping &amp; returns</a></li><li><a href="#">Care guides</a></li><li><a href="#">Contact</a></li><li><a href="#">FAQ</a></li></ul></div>
+    </div>
+    <div class="fineprint"><div class="in">
+      <span>© 2026 Meridian Goods Co. — a fictional demo storefront.</span>
+      <span>Instrumented by GLASSPANE — one script tag, finger to database.</span>
+    </div></div>
+  </footer>
+  <div class="family-bar">
+    <span class="fam-label">Part of a three-tool family —</span>
+    <a href="https://vinayaksonthalia.github.io/glasspane/">GLASSPANE</a>
+    <span class="fam-dot">·</span>
+    <a href="https://vinayaksonthalia.github.io/argus/">ARGUS demo</a>
+    <span class="fam-sub">(<a href="https://github.com/vinayaksonthalia/argus">repo</a>)</span>
+    <span class="fam-dot">·</span>
+    <a href="https://vinayaksonthalia.github.io/telelens/">TELELENS demo</a>
+    <span class="fam-sub">(<a href="https://github.com/vinayaksonthalia/telelens">repo</a>)</span>
+    <span class="fam-note">Static export — open DevTools to watch telemetry; checkout is simulated (no backend on Pages).</span>
+  </div>
+
+  <div class="modal-overlay" id="order-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="order-title">
+      <button class="modal-close" id="order-close" aria-label="Close">×</button>
+      <h3 id="order-title">Order status</h3>
+      <div id="order-body"></div>
+    </div>
+  </div>
+
+  <!-- GLASSPANE: the one-liner install (script-tag auto-init) looks like this:
+       <script src="/glasspane.iife.js" data-endpoint="http://localhost:4318"
+               data-app="meridian-web" data-release="1.4.2"></script>
+       The demo initializes programmatically instead so it can fall back to the
+       console exporter when SigNoz isn't running (works with zero infra). -->
+  <!-- STATIC-EXPORT SHIM (GitHub Pages has no backend). Installed BEFORE the SDK so
+       Glasspane still wraps these fetches and emits real spans/logs to the console
+       exporter — the network work is simulated, the telemetry around it is genuine. -->
+  <script>
+  (function () {
+    var PRODUCTS = [{"id": 1, "name": "Neutrino Mug", "price": 14, "tag": "Kitchen", "blurb": "Hand-glazed stoneware, 350 ml. Keeps coffee warm past the second sip.", "rating": 4.8, "reviews": 214}, {"id": 2, "name": "Tachyon Tee", "price": 25, "salePrice": 19, "tag": "Apparel", "blurb": "Heavyweight organic cotton, garment-dyed. Softer every wash.", "rating": 4.6, "reviews": 178}, {"id": 3, "name": "Quark Socks", "price": 9, "tag": "Apparel", "blurb": "Merino blend, cushioned sole. The pair that never goes missing.", "rating": 4.9, "reviews": 402}, {"id": 4, "name": "Muon Cap", "price": 18, "tag": "Apparel", "blurb": "Brushed wool five-panel with an unstructured crown.", "rating": 4.5, "reviews": 96}, {"id": 5, "name": "Photon Candle", "price": 22, "salePrice": 17, "tag": "Home", "blurb": "Cedar & fig, 50-hour burn. Poured by hand in small batches.", "rating": 4.7, "reviews": 151}, {"id": 6, "name": "Gluon Carafe", "price": 32, "tag": "Kitchen", "blurb": "One-litre borosilicate carafe with a walnut stopper.", "rating": 4.8, "reviews": 87, "isNew": true}, {"id": 7, "name": "Boson Notebook", "price": 12, "tag": "Studio", "blurb": "Dot-grid, lay-flat binding, 120 gsm paper that takes ink kindly.", "rating": 4.6, "reviews": 233, "isNew": true}, {"id": 8, "name": "Hadron Tote", "price": 28, "tag": "Studio", "blurb": "18 oz waxed canvas, interior sleeve, rivet-reinforced straps.", "rating": 4.7, "reviews": 119, "isNew": true}];
+    var realFetch = window.fetch ? window.fetch.bind(window) : null;
+    function reply(obj, delayMs) {
+      var body = JSON.stringify(obj);
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          resolve(new Response(body, { status: 200, headers: { "Content-Type": "application/json" } }));
+        }, delayMs || 0);
+      });
+    }
+    window.fetch = function (input, init) {
+      var url = typeof input === "string" ? input : (input && input.url) || "";
+      var method = ((init && init.method) || (input && input.method) || "GET").toUpperCase();
+      if (url.indexOf("/api/products") !== -1 && method === "GET") {
+        console.info("[static-demo] GET /api/products intercepted \u2014 serving the 8-product catalog from the static bundle (no backend on Pages).");
+        return reply(PRODUCTS, 60);
+      }
+      if (url.indexOf("/api/checkout") !== -1 && method === "POST") {
+        console.info("[static-demo] POST /api/checkout intercepted \u2014 SIMULATED 2.5 s backend. In the real app this is a live slow trace stitched finger \u2192 fetch \u2192 backend in SigNoz.");
+        return reply({ ok: true, tookMs: 2500, traceparentSeen: false, simulated: true }, 2500);
+      }
+      if (realFetch) return realFetch(input, init);
+      return Promise.reject(new Error("fetch unavailable in static export"));
+    };
+  })();
+  </script>
+  <script src="glasspane.iife.js"></script>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const endpoint = q.get("endpoint") || (q.has("otlp") ? "http://localhost:4318" : undefined);
+    // logs route through the symbolicator (:4319) when it's up (?sym=1) — errors land in
+    // SigNoz already symbolicated (stack.symbolicated=true, readable frames).
+    const logsEndpoint = q.has("sym") ? "http://localhost:4319" : undefined;
+    Glasspane.init({
+      endpoint,
+      logsEndpoint,
+      app: "meridian-web",
+      release: q.get("release") || "1.4.2",
+      debug: true,
+      // demo backend is same-origin, so traceparent flows automatically; add
+      // cross-origin API bases here in a real app:
+      propagateTraceHeaderCorsUrls: [],
+    });
+    document.getElementById("mode").textContent = endpoint
+      ? "telemetry → " + endpoint
+      : "telemetry → console · open DevTools to watch";
+    // feature flags (?flags=new-checkout,express-pay) — stamped on every span/log by the SDK
+    const flags = (q.get("flags") || "").split(",").filter(Boolean);
+    window.__MERIDIAN_FLAGS = flags;
+    if (flags.length) Glasspane.setFlags(flags);
+  </script>
+  <script src="shop.min.js"></script>
+</body>
+</html>
