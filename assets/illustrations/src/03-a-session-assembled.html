@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="sketch.css">
+</head>
+<body>
+  <div class="title" style="left:60px; top:44px;">a session, assembled</div>
+  <div class="subtitle" style="left:64px; top:118px;">one session.id, one user's whole journey &mdash; rebuilt from traces via query_range</div>
+
+  <!-- labels above/below the timeline; dots + line drawn in JS -->
+  <div class="small-ink" style="left:110px; top:330px; width:220px; font-size:24px;">page load</div>
+  <div class="small-gray" style="left:110px; top:362px; width:220px;">LCP 1.8s &middot; vitals in</div>
+
+  <div class="small-ink" style="left:400px; top:512px; width:220px; font-size:24px;">browses around</div>
+  <div class="small-gray" style="left:400px; top:544px; width:220px;">route spans &middot; clicks</div>
+
+  <div class="small-ink" style="left:690px; top:330px; width:220px; font-size:24px;">rage clicks!</div>
+  <div class="small-gray" style="left:690px; top:362px; width:220px;">same button, 5&times; fast</div>
+
+  <div class="small-ink red-ink" style="left:980px; top:512px; width:230px; font-size:24px;">JS error</div>
+  <div class="small-gray" style="left:980px; top:544px; width:230px;">symbolicated stack,<br>readable</div>
+
+  <div class="small-ink" style="left:1280px; top:300px; width:230px; font-size:24px;">checkout &#10003;</div>
+  <div class="small-gray" style="left:1280px; top:332px; width:230px;">stitched into the<br>backend trace</div>
+
+  <div class="small-gray" style="left:0; width:1600px; top:620px; font-size:22px;">
+    every dot deep-links to its own trace in SigNoz
+  </div>
+
+  <div class="note" id="note" style="left:1090px; top:685px; width:440px;">
+    the error, in context of everything<br>the user did before it
+  </div>
+
+  <div class="caption" style="bottom:40px;">the one view SigNoz can't render natively &mdash; GLASSPANE's session timeline</div>
+
+<script src="sketch.js"></script>
+<script>
+window.addEventListener("load", () => {
+  Sketch.init();
+  Sketch.underline(".title");
+  const Y = 455;
+  // the timeline itself
+  Sketch.arrow(90, Y, 1545, Y, { seed: 61, width: 3.2, jit: 2.4, head: 18 });
+  const dots = [[215, false], [505, false], [795, false], [1090, true], [1385, false]];
+  for (const [x, isErr] of dots) {
+    Sketch.circle(x, Y, 13, { color: isErr ? "var(--red)" : "var(--ink)", width: 3, double: true, seed: x });
+  }
+  // small ticks from labels to their dots
+  Sketch.line(215, Y - 22, 215, Y - 58, { seed: 71, width: 2 });
+  Sketch.line(505, Y + 22, 505, Y + 50, { seed: 72, width: 2 });
+  Sketch.line(795, Y - 22, 795, Y - 58, { seed: 73, width: 2 });
+  Sketch.line(1090, Y + 22, 1090, Y + 50, { seed: 74, width: 2, color: "var(--red)" });
+  Sketch.line(1385, Y - 22, 1385, Y - 58, { seed: 75, width: 2 });
+  // red dotted callback from the note to the error dot
+  Sketch.arrow(1240, 678, 1112, 480, { color: "var(--red)", dotted: true, curve: 55, seed: 81, width: 2.8 });
+  window.__sketchDone = true;
+});
+</script>
+</body>
+</html>

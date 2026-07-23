@@ -1,0 +1,321 @@
+{
+  "run_id": "6a628237",
+  "shop": "http://localhost:3333",
+  "signoz": "http://localhost:8081",
+  "engines": {
+    "chromium": {
+      "console": {
+        "engine": "chromium",
+        "mode": "console",
+        "ok": true,
+        "errors": [],
+        "span_names": [
+          "HTTP GET",
+          "HTTP POST",
+          "checkout.complete",
+          "newsletter.subscribe",
+          "order.track_open",
+          "page.load",
+          "user.click",
+          "user.interaction"
+        ],
+        "metric_names": [
+          "browser.errors.count",
+          "browser.sessions.count",
+          "browser.web_vitals.fcp",
+          "browser.web_vitals.lcp",
+          "browser.web_vitals.ttfb"
+        ],
+        "log_severities": [
+          "ERROR"
+        ],
+        "batch_prefixes": [
+          "[glasspane] initialized {session: 49dbae35-dcd8-4cfe-ac4d-03",
+          "[glasspane] /v1/traces (13 events) {resourceSpans: Array(1)}",
+          "[glasspane] /v1/logs (1 events) {resourceLogs: Array(1)}",
+          "[glasspane] /v1/metrics (5 events) {resourceMetrics: Array(1"
+        ],
+        "vitals": [
+          "fcp",
+          "lcp",
+          "ttfb"
+        ]
+      },
+      "otlp": {
+        "engine": "chromium",
+        "mode": "otlp",
+        "ok": true,
+        "errors": [],
+        "span_names": [
+          "HTTP GET",
+          "HTTP POST",
+          "checkout.complete",
+          "newsletter.subscribe",
+          "order.track_open",
+          "page.load",
+          "user.click",
+          "user.interaction"
+        ],
+        "metric_names": [
+          "browser.errors.count",
+          "browser.sessions.count",
+          "browser.web_vitals.fcp",
+          "browser.web_vitals.lcp",
+          "browser.web_vitals.ttfb"
+        ],
+        "log_severities": [
+          "ERROR"
+        ],
+        "traceparent_seen": true,
+        "beacon_flush": true,
+        "email_leak_hits": 0,
+        "wire_requests": 4,
+        "beacon_metric_names": [],
+        "beacon_signal_paths": [],
+        "caps": {
+          "supportedEntryTypes": [
+            "element",
+            "event",
+            "first-input",
+            "largest-contentful-paint",
+            "layout-shift",
+            "long-animation-frame",
+            "longtask",
+            "mark",
+            "measure",
+            "navigation",
+            "paint",
+            "resource",
+            "visibility-state"
+          ],
+          "sendBeacon": true,
+          "PerformanceObserver": true,
+          "navTiming": true,
+          "pagehide": true,
+          "requestIdleCallback": true,
+          "visibilityState": "visible"
+        },
+        "checkout_stitched_label": true,
+        "vitals": [
+          "fcp",
+          "lcp",
+          "ttfb"
+        ],
+        "beacon_vitals": [],
+        "flags_tag": "xbrowser-6a628237-chromium"
+      },
+      "signoz": {
+        "spans_tagged": 14,
+        "errors_tagged": 1,
+        "user_clicks": 1
+      }
+    },
+    "firefox": {
+      "console": {
+        "engine": "firefox",
+        "mode": "console",
+        "ok": true,
+        "errors": [],
+        "span_names": [
+          "HTTP GET",
+          "HTTP POST",
+          "checkout.complete",
+          "newsletter.subscribe",
+          "order.track_open",
+          "page.load",
+          "user.click",
+          "user.interaction"
+        ],
+        "metric_names": [
+          "browser.errors.count",
+          "browser.sessions.count",
+          "browser.web_vitals.fcp",
+          "browser.web_vitals.lcp",
+          "browser.web_vitals.ttfb"
+        ],
+        "log_severities": [
+          "ERROR"
+        ],
+        "batch_prefixes": [
+          "[glasspane] initialized JSHandle@object",
+          "[glasspane] /v1/traces (13 events) JSHandle@object",
+          "[glasspane] /v1/logs (1 events) JSHandle@object",
+          "[glasspane] /v1/metrics (5 events) JSHandle@object"
+        ],
+        "vitals": [
+          "fcp",
+          "lcp",
+          "ttfb"
+        ]
+      },
+      "otlp": {
+        "engine": "firefox",
+        "mode": "otlp",
+        "ok": true,
+        "errors": [],
+        "span_names": [
+          "HTTP GET",
+          "HTTP POST",
+          "cb.sentinel",
+          "checkout.complete",
+          "newsletter.subscribe",
+          "order.track_open",
+          "page.load",
+          "user.click",
+          "user.interaction"
+        ],
+        "metric_names": [
+          "browser.errors.count",
+          "browser.sessions.count",
+          "browser.web_vitals.fcp",
+          "browser.web_vitals.lcp",
+          "browser.web_vitals.ttfb"
+        ],
+        "log_severities": [
+          "ERROR"
+        ],
+        "traceparent_seen": true,
+        "beacon_flush": true,
+        "email_leak_hits": 0,
+        "wire_requests": 4,
+        "beacon_metric_names": [],
+        "beacon_signal_paths": [
+          "traces"
+        ],
+        "caps": {
+          "supportedEntryTypes": [
+            "event",
+            "first-input",
+            "largest-contentful-paint",
+            "mark",
+            "measure",
+            "navigation",
+            "paint",
+            "resource"
+          ],
+          "sendBeacon": true,
+          "PerformanceObserver": true,
+          "navTiming": true,
+          "pagehide": true,
+          "requestIdleCallback": true,
+          "visibilityState": "visible"
+        },
+        "checkout_stitched_label": true,
+        "vitals": [
+          "fcp",
+          "lcp",
+          "ttfb"
+        ],
+        "beacon_vitals": [],
+        "flags_tag": "xbrowser-6a628237-firefox"
+      },
+      "signoz": {
+        "spans_tagged": 14,
+        "errors_tagged": 1,
+        "user_clicks": 1
+      }
+    },
+    "webkit": {
+      "console": {
+        "engine": "webkit",
+        "mode": "console",
+        "ok": true,
+        "errors": [],
+        "span_names": [
+          "HTTP GET",
+          "HTTP POST",
+          "checkout.complete",
+          "newsletter.subscribe",
+          "order.track_open",
+          "page.load",
+          "user.click",
+          "user.interaction"
+        ],
+        "metric_names": [
+          "browser.errors.count",
+          "browser.sessions.count",
+          "browser.web_vitals.fcp",
+          "browser.web_vitals.lcp",
+          "browser.web_vitals.ttfb"
+        ],
+        "log_severities": [
+          "ERROR"
+        ],
+        "batch_prefixes": [
+          "[glasspane] initialized {session: 0de73262-c316-4460-aa87-fa",
+          "[glasspane] /v1/traces (13 events) {resourceSpans: Array}",
+          "[glasspane] /v1/logs (1 events) {resourceLogs: Array}",
+          "[glasspane] /v1/metrics (5 events) {resourceMetrics: Array}"
+        ],
+        "vitals": [
+          "fcp",
+          "lcp",
+          "ttfb"
+        ]
+      },
+      "otlp": {
+        "engine": "webkit",
+        "mode": "otlp",
+        "ok": true,
+        "errors": [],
+        "span_names": [
+          "HTTP GET",
+          "HTTP POST",
+          "checkout.complete",
+          "newsletter.subscribe",
+          "order.track_open",
+          "page.load",
+          "user.click",
+          "user.interaction"
+        ],
+        "metric_names": [
+          "browser.errors.count",
+          "browser.sessions.count",
+          "browser.web_vitals.fcp",
+          "browser.web_vitals.lcp",
+          "browser.web_vitals.ttfb"
+        ],
+        "log_severities": [
+          "ERROR"
+        ],
+        "traceparent_seen": true,
+        "beacon_flush": true,
+        "email_leak_hits": 0,
+        "wire_requests": 4,
+        "beacon_metric_names": [],
+        "beacon_signal_paths": [],
+        "caps": {
+          "supportedEntryTypes": [
+            "event",
+            "first-input",
+            "largest-contentful-paint",
+            "mark",
+            "measure",
+            "navigation",
+            "paint",
+            "resource"
+          ],
+          "sendBeacon": true,
+          "PerformanceObserver": true,
+          "navTiming": true,
+          "pagehide": true,
+          "requestIdleCallback": false,
+          "visibilityState": "visible"
+        },
+        "checkout_stitched_label": true,
+        "vitals": [
+          "fcp",
+          "lcp",
+          "ttfb"
+        ],
+        "beacon_vitals": [],
+        "flags_tag": "xbrowser-6a628237-webkit"
+      },
+      "signoz": {
+        "spans_tagged": 14,
+        "errors_tagged": 1,
+        "user_clicks": 1
+      }
+    }
+  }
+}

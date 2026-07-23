@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="sketch.css">
+</head>
+<body>
+  <div class="title" style="left:60px; top:44px;">garbage in, source out</div>
+  <div class="subtitle" style="left:64px; top:118px;">minified stack traces are useless. sourcemaps make them telemetry.</div>
+
+  <div class="box" id="b1" style="left:70px; top:300px; width:400px; height:200px;">
+    <div class="label" style="font-size:27px;">e.map is not a function<br>@ t.js:1:9142</div>
+    <div class="sub">what SigNoz shows you today<br>&mdash; minified, unreadable</div>
+  </div>
+
+  <div class="box" id="b2" style="left:600px; top:300px; width:360px; height:200px;">
+    <div class="label">glasspane<br>sourcemap upload</div>
+    <div class="sub">one CLI call in CI, keyed by<br>service.name + service.version</div>
+  </div>
+
+  <div class="box thick" id="b3" style="left:1090px; top:290px; width:440px; height:220px;">
+    <div class="label" style="font-size:28px;">renderItems<br>(src/cartlist.js:7:22)</div>
+    <div class="sub">re-emitted as queryable telemetry,<br>grouped by error.group_id</div>
+  </div>
+
+  <div class="note" id="note" style="left:1010px; top:640px; width:480px;">
+    SigNoz issue #5494 &mdash; answered
+  </div>
+
+  <div class="caption" style="bottom:44px;">the stack your on-call human can actually read, inside the SigNoz they already use</div>
+
+<script src="sketch.js"></script>
+<script>
+window.addEventListener("load", () => {
+  Sketch.init();
+  Sketch.underline(".title");
+  Sketch.connect("#b1", "#b2", { seed: 15 });
+  Sketch.connect("#b2", "#b3", { seed: 26 });
+  // red dotted callback from the note up into the readable-stack box
+  Sketch.arrow(1250, 632, 1300, 518, { color: "var(--red)", dotted: true, curve: -32, seed: 37, width: 2.8 });
+  window.__sketchDone = true;
+});
+</script>
+</body>
+</html>

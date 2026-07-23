@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="sketch.css">
+</head>
+<body>
+  <div class="title" style="left:60px; top:44px;">one trace, whole story</div>
+  <div class="subtitle" style="left:64px; top:118px;">from a finger on the screen to the SQL that made it slow &mdash; GLASSPANE</div>
+
+  <div class="box" id="b1" style="left:70px; top:300px; width:300px; height:180px;">
+    <div class="label">click "add to cart"</div>
+    <div class="sub">browser root span<br>&mdash; where it all starts</div>
+  </div>
+
+  <div class="box" id="b2" style="left:470px; top:300px; width:280px; height:180px;">
+    <div class="label">fetch /api/cart</div>
+    <div class="sub">W3C traceparent<br>injected by the SDK</div>
+  </div>
+
+  <div class="box" id="b3" style="left:850px; top:300px; width:280px; height:180px;">
+    <div class="label">backend API</div>
+    <div class="sub">same trace continues<br>server-side</div>
+  </div>
+
+  <div class="box thick" id="b4" style="left:1230px; top:290px; width:300px; height:200px;">
+    <div class="label">DB query &mdash; 2.5s</div>
+    <div class="sub">the real culprit,<br>three hops from the click</div>
+  </div>
+
+  <div class="small-ink" id="tid" style="left:0; width:1600px; top:590px; font-size:24px;">
+    one trace_id : <span style="letter-spacing:1px;">4f1e&hellip;c07a</span> &mdash; finger &rarr; database, nothing stitched by hand afterwards
+  </div>
+
+  <div class="note" id="note" style="left:60px; top:665px; width:560px;">
+    SigNoz's missing frontend, stitched in
+  </div>
+
+  <div class="caption" style="bottom:40px;">open the click, see the SQL &mdash; one waterfall in SigNoz</div>
+
+<script src="sketch.js"></script>
+<script>
+window.addEventListener("load", () => {
+  Sketch.init();
+  Sketch.underline(".title");
+  Sketch.connect("#b1", "#b2", { seed: 14 });
+  Sketch.connect("#b2", "#b3", { seed: 25 });
+  Sketch.connect("#b3", "#b4", { seed: 36 });
+  // one long underline spanning all boxes, tying them into a single trace
+  Sketch.line(85, 545, 1520, 545, { seed: 47, width: 3, jit: 2.2 });
+  Sketch.line(85, 545, 85, 520, { seed: 48, width: 3 });
+  Sketch.line(1520, 545, 1520, 520, { seed: 49, width: 3 });
+  // red dotted callback from the note up to the browser box
+  Sketch.arrow(300, 658, 230, 495, { color: "var(--red)", dotted: true, curve: 40, seed: 58, width: 2.8 });
+  window.__sketchDone = true;
+});
+</script>
+</body>
+</html>

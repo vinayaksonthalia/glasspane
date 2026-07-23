@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="sketch.css">
+</head>
+<body>
+  <div class="title" style="left:60px; top:40px;">how GLASSPANE hangs together</div>
+  <div class="subtitle" style="left:64px; top:112px;">~10KB in the browser, real RUM in SigNoz, no new backend to trust</div>
+
+  <!-- COLUMN 1: browser page + instrumented backend (coral trace continues) -->
+  <div class="box" id="browser" style="left:60px; top:250px; width:250px; height:150px;">
+    <div class="label" style="font-size:24px;">browser page</div>
+    <div class="sub">@glasspane/browser<br>&le;15KB gz &middot; vitals,<br>sessions, errors</div>
+  </div>
+
+  <div class="box" id="backend" style="left:60px; top:550px; width:250px; height:120px;">
+    <div class="label" style="font-size:22px;">instrumented backend</div>
+    <div class="sub">the browser trace<br>continues server-side</div>
+  </div>
+
+  <!-- COLUMN 2: collector + symbolicator -->
+  <div class="box" id="collector" style="left:400px; top:250px; width:240px; height:150px;">
+    <div class="label" style="font-size:23px;">OTel collector</div>
+    <div class="sub">OTLP/HTTP :4318</div>
+  </div>
+
+  <div class="box" id="symb" style="left:400px; top:550px; width:240px; height:140px;">
+    <div class="label" style="font-size:22px;">symbolicator</div>
+    <div class="sub">sourcemap store<br>(service+version) &middot;<br>CLI upload readies it</div>
+  </div>
+
+  <!-- COLUMN 3: SigNoz -->
+  <div class="box thick" id="signoz" style="left:740px; top:250px; width:270px; height:180px;">
+    <div class="label" style="font-size:26px;">SigNoz</div>
+    <div class="sub">ClickHouse<br>stores everything<br>&mdash; RUM, no new backend</div>
+  </div>
+
+  <!-- COLUMN 4: dashboards + timeline -->
+  <div class="box" id="dash" style="left:1120px; top:170px; width:300px; height:150px;">
+    <div class="label" style="font-size:22px;">dashboards &amp; alerts</div>
+    <div class="sub">imported JSON &mdash; Web<br>Vitals, errors, sessions</div>
+  </div>
+
+  <div class="box" id="timeline" style="left:1120px; top:420px; width:300px; height:170px;">
+    <div class="label" style="font-size:22px;">Session Timeline viewer</div>
+    <div class="sub">enter session.id &rarr; the<br>whole journey, rebuilt<br>via query_range</div>
+  </div>
+
+  <div class="note" id="note" style="left:60px; top:716px; width:490px; text-align:left;">
+    fetch spans carry traceparent &mdash;<br>
+    the browser-rooted trace continues into your backend
+  </div>
+
+  <div class="caption" style="bottom:24px;">one small SDK, one collector, SigNoz does the rest</div>
+
+<script src="sketch.js"></script>
+<script>
+window.addEventListener("load", () => {
+  Sketch.init();
+  Sketch.underline(".title");
+
+  // main flow, no labels on arrows
+  Sketch.arrow(310, 325, 394, 325, { seed: 11 });          // browser -> collector
+  Sketch.arrow(640, 330, 734, 335, { seed: 22 });          // collector -> signoz
+  Sketch.arrow(520, 400, 520, 544, { seed: 33 });          // collector -> symbolicator (down)
+  Sketch.arrow(640, 605, 758, 432, { curve: 14, seed: 44 });// symbolicator -> signoz (up-right, readable frames)
+
+  // signoz -> outputs
+  Sketch.arrow(1010, 305, 1114, 250, { curve: -8, seed: 51 });   // -> dashboards
+  Sketch.arrow(1010, 380, 1114, 500, { curve: 10, seed: 52 });   // -> timeline
+
+  // coral traceparent stitch: browser trace -> instrumented backend (short vertical)
+  Sketch.arrow(185, 404, 185, 546, { color: "var(--red)", dotted: true, seed: 61, width: 2.8, head: 15 });
+
+  window.__sketchDone = true;
+});
+</script>
+</body>
+</html>
