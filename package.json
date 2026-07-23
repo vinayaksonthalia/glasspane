@@ -1,0 +1,17 @@
+{
+  "name": "glasspane",
+  "private": true,
+  "version": "0.1.0",
+  "description": "GLASSPANE — Real User Monitoring & Session Traces for SigNoz",
+  "workspaces": [
+    "packages/*",
+    "apps/demo-webshop"
+  ],
+  "scripts": {
+    "build": "npm run build -w @glasspane/browser && npm run build -w @glasspane/cli",
+    "test": "npm run test -w @glasspane/browser && npm run test -w @glasspane/cli",
+    "size": "npm run size -w @glasspane/browser",
+    "demo": "npm run build -w @glasspane/browser && npm start -w demo-webshop",
+    "verify": "bash scripts/verify.sh"
+  }
+}

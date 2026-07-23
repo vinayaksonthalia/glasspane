@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+# symbolicator working state
+services/symbolicator/symbolicator
+services/symbolicator/store/
+store/
+.env

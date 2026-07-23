@@ -1,0 +1,45 @@
+{
+  "name": "@glasspane/browser",
+  "version": "0.1.0",
+  "description": "GLASSPANE browser RUM SDK for SigNoz — Web Vitals, sessions, trace stitching, errors. Standards-clean OpenTelemetry, <=15KB gz.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "size": "size-limit",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "web-vitals": "^4.2.4"
+  },
+  "devDependencies": {
+    "@size-limit/preset-small-lib": "^11.1.6",
+    "happy-dom": "^15.11.7",
+    "size-limit": "^11.1.6",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "size-limit": [
+    {
+      "name": "IIFE script-tag bundle (gzip)",
+      "path": "dist/glasspane.iife.js",
+      "limit": "15 KB",
+      "gzip": true
+    }
+  ]
+}
