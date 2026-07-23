@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "v2alpha1",
+  "version": "v5",
+  "alert": "GLASSPANE: p75 LCP above 4s",
+  "alertType": "METRIC_BASED_ALERT",
+  "ruleType": "threshold_rule",
+  "condition": {
+    "compositeQuery": {
+      "queryType": "builder",
+      "panelType": "graph",
+      "unit": "",
+      "queries": [
+        {
+          "type": "builder_query",
+          "spec": {
+            "name": "A",
+            "signal": "metrics",
+            "disabled": false,
+            "stepInterval": 60,
+            "aggregations": [
+              {
+                "metricName": "browser.web_vitals.lcp.bucket",
+                "temporality": "delta",
+                "timeAggregation": "rate",
+                "spaceAggregation": "p75"
+              }
+            ],
+            "filter": {
+              "expression": ""
+            },
+            "groupBy": [
+              {
+                "name": "service.name",
+                "fieldContext": "attribute",
+                "fieldDataType": "string",
+                "signal": "metrics"
+              }
+            ],
+            "having": {
+              "expression": ""
+            },
+            "legend": ""
+          }
+        }
+      ]
+    },
+    "selectedQueryName": "A",
+    "thresholds": {
+      "kind": "basic",
+      "spec": [
+        {
+          "name": "warning",
+          "target": 4000.0,
+          "targetUnit": "",
+          "matchType": "2",
+          "op": "1",
+          "channels": [
+            "GLASSPANE_ALERT_CHANNEL"
+          ]
+        }
+      ]
+    }
+  },
+  "evaluation": {
+    "kind": "rolling",
+    "spec": {
+      "evalWindow": "10m0s",
+      "frequency": "1m0s"
+    }
+  },
+  "labels": {
+    "severity": "warning",
+    "team": "frontend",
+    "source": "glasspane"
+  },
+  "annotations": {
+    "summary": "GLASSPANE: p75 LCP above 4s",
+    "description": "p75 Largest Contentful Paint stayed above 4000 ms (Google 'poor' threshold) for 10 minutes. Current value: {{$value}} ms."
+  },
+  "disabled": false,
+  "notificationSettings": {
+    "renotify": {
+      "enabled": true,
+      "interval": "30m0s",
+      "alertStates": [
+        "firing"
+      ]
+    }
+  }
+}

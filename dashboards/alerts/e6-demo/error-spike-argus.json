@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "v2alpha1",
+  "version": "v5",
+  "alert": "GLASSPANE: browser error spike (e6 cross-project demo)",
+  "alertType": "METRIC_BASED_ALERT",
+  "ruleType": "threshold_rule",
+  "condition": {
+    "compositeQuery": {
+      "queryType": "builder",
+      "panelType": "graph",
+      "unit": "",
+      "queries": [
+        {
+          "type": "builder_query",
+          "spec": {
+            "name": "A",
+            "signal": "metrics",
+            "disabled": false,
+            "stepInterval": 60,
+            "aggregations": [
+              {
+                "metricName": "browser.errors.count",
+                "temporality": "delta",
+                "timeAggregation": "increase",
+                "spaceAggregation": "sum"
+              }
+            ],
+            "filter": {
+              "expression": ""
+            },
+            "groupBy": [
+              {
+                "name": "service.name",
+                "fieldContext": "attribute",
+                "fieldDataType": "string",
+                "signal": "metrics"
+              }
+            ],
+            "having": {
+              "expression": ""
+            },
+            "legend": ""
+          }
+        }
+      ]
+    },
+    "selectedQueryName": "A",
+    "thresholds": {
+      "kind": "basic",
+      "spec": [
+        {
+          "name": "critical",
+          "target": 10.0,
+          "targetUnit": "",
+          "matchType": "1",
+          "op": "1",
+          "channels": [
+            "argus-webhook"
+          ]
+        }
+      ]
+    }
+  },
+  "evaluation": {
+    "kind": "rolling",
+    "spec": {
+      "evalWindow": "5m0s",
+      "frequency": "1m0s"
+    }
+  },
+  "labels": {
+    "severity": "critical",
+    "team": "frontend",
+    "source": "glasspane"
+  },
+  "annotations": {
+    "summary": "GLASSPANE: browser error spike (e6 demo — notifies the ARGUS webhook)",
+    "description": "Browser JS errors (browser.errors.count) spiked above 10/5m for {{$labels.service.name}} — real-user impact; check GLASSPANE Errors dashboard + symbolicated logs."
+  },
+  "disabled": false,
+  "notificationSettings": {
+    "renotify": {
+      "enabled": true,
+      "interval": "30m0s",
+      "alertStates": [
+        "firing"
+      ]
+    },
+    "groupBy": [
+      "service.name"
+    ]
+  }
+}

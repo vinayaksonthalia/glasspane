@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "v2alpha1",
+  "version": "v5",
+  "alert": "GLASSPANE: p75 INP regression by route",
+  "alertType": "METRIC_BASED_ALERT",
+  "ruleType": "threshold_rule",
+  "condition": {
+    "compositeQuery": {
+      "queryType": "builder",
+      "panelType": "graph",
+      "unit": "",
+      "queries": [
+        {
+          "type": "builder_query",
+          "spec": {
+            "name": "A",
+            "signal": "metrics",
+            "disabled": false,
+            "stepInterval": 60,
+            "aggregations": [
+              {
+                "metricName": "browser.web_vitals.inp.bucket",
+                "temporality": "delta",
+                "timeAggregation": "rate",
+                "spaceAggregation": "p75"
+              }
+            ],
+            "filter": {
+              "expression": ""
+            },
+            "groupBy": [
+              {
+                "name": "page.route",
+                "fieldContext": "attribute",
+                "fieldDataType": "string"
+              }
+            ],
+            "having": {
+              "expression": ""
+            },
+            "legend": "{{page.route}}"
+          }
+        }
+      ]
+    },
+    "selectedQueryName": "A",
+    "thresholds": {
+      "kind": "basic",
+      "spec": [
+        {
+          "name": "critical",
+          "target": 500.0,
+          "targetUnit": "",
+          "matchType": "2",
+          "op": "1",
+          "channels": [
+            "GLASSPANE_ALERT_CHANNEL"
+          ]
+        }
+      ]
+    }
+  },
+  "evaluation": {
+    "kind": "rolling",
+    "spec": {
+      "evalWindow": "10m0s",
+      "frequency": "1m0s"
+    }
+  },
+  "labels": {
+    "severity": "critical",
+    "team": "frontend",
+    "source": "glasspane"
+  },
+  "annotations": {
+    "summary": "GLASSPANE: p75 INP regression by route",
+    "description": "p75 Interaction to Next Paint stayed above 500 ms (Google 'poor' threshold) for 10 minutes on route {{$labels.page.route}}. Current value: {{$value}} ms."
+  },
+  "disabled": false,
+  "notificationSettings": {
+    "groupBy": [
+      "page.route"
+    ],
+    "renotify": {
+      "enabled": true,
+      "interval": "30m0s",
+      "alertStates": [
+        "firing"
+      ]
+    }
+  }
+}
