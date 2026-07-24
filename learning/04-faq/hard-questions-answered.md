@@ -28,7 +28,7 @@ We prove it instead of claiming it. A traffic-bot persona typed `vinayak.secret@
 
 ## What happens when an ad-blocker or CSP blocks the collector?
 
-Tested. If the OTLP endpoint is down or an ad-blocker blocks it: retry ×3 with capped backoff, then a bounded drop-oldest queue — *and one `console.warn` fires even without debug mode on the first dropped batch*, so a developer isn't left staring at silence. If CSP `connect-src` blocks fetch, the sendBeacon path has a keepalive-fetch fallback. If beacon payloads exceed the 64 KB browser cap, they're chunked. The failure philosophy is "never lose the record where we can, and never fail silently." (See the edge-case inventory in [../DOCS.md](../DOCS.md).)
+Tested. If the OTLP endpoint is down or an ad-blocker blocks it: retry ×3 with capped backoff, then a bounded drop-oldest queue — *and one `console.warn` fires even without debug mode on the first dropped batch*, so a developer isn't left staring at silence. If CSP `connect-src` blocks fetch, the sendBeacon path has a keepalive-fetch fallback. If beacon payloads exceed the 64 KB browser cap, they're chunked. The failure philosophy is "never lose the record where we can, and never fail silently." (See the edge-case inventory in [../../DOCS.md](../../DOCS.md).)
 
 ---
 

@@ -33,6 +33,9 @@ const idle: (cb: () => void) => void =
 /** sendBeacon (and keepalive fetch) reject bodies over ~64 KB — stay under it. */
 const BEACON_CHUNK_BYTES = 60_000;
 
+/** "1 event" / "2 events" — pluralize the console-exporter counts. */
+const evts = (n: number): string => `${n} event${n === 1 ? "" : "s"}`;
+
 /** Split events into chunks whose encoded JSON stays under `limit` bytes.
  * Binary split; a single oversized event is still emitted (better to try). */
 export function chunkBySize<T>(events: T[], encode: (evs: T[]) => unknown, limit: number): T[][] {
@@ -151,13 +154,13 @@ export class Transport {
     if (!this.warnedUnreachable) {
       this.warnedUnreachable = true;
       console.warn(
-        `[glasspane] dropped ${count} events after retries — ${url} is unreachable, ` +
+        `[glasspane] dropped ${evts(count)} after retries — ${url} is unreachable, ` +
           `CORS-blocked, or blocked by an extension. If SigNoz shows nothing, check ` +
           `receivers.otlp.protocols.http.cors.allowed_origins on your collector (README §CORS). ` +
           `Further drops are logged only with debug:true.`,
       );
     } else if (this.opts.debug) {
-      console.warn(`[glasspane] dropped ${count} events after retries (${url})`);
+      console.warn(`[glasspane] dropped ${evts(count)} after retries (${url})`);
     }
   }
 
@@ -165,7 +168,7 @@ export class Transport {
     if (this.opts.exporter === "console" || !this.opts.endpoint) {
       // Offline/demo fallback: batches are visible, not lost.
       // eslint-disable-next-line no-console
-      console.log(`[glasspane] ${path} (${count} events)`, body);
+      console.log(`[glasspane] ${path} (${evts(count)})`, body);
       this.sent += count;
       return;
     }
@@ -181,7 +184,7 @@ export class Transport {
           // Permanent rejection (malformed payload): retrying can't help — count it
           // honestly as dropped, never as sent (P2).
           this.dropped += count;
-          if (this.opts.debug) console.warn(`[glasspane] ${url} rejected batch with 400 — ${count} events dropped`);
+          if (this.opts.debug) console.warn(`[glasspane] ${url} rejected batch with 400 — ${evts(count)} dropped`);
           this.retryDelay = 0;
           return;
         }
@@ -228,7 +231,7 @@ export class Transport {
     for (const g of groups) {
       if (!g.events.length) continue;
       if (this.opts.exporter === "console" || !this.opts.endpoint) {
-        console.log(`[glasspane] beacon ${g.path} (${g.events.length} events)`, (g.encode as (e: unknown[]) => unknown)(g.events));
+        console.log(`[glasspane] beacon ${g.path} (${evts(g.events.length)})`, (g.encode as (e: unknown[]) => unknown)(g.events));
         this.sent += g.events.length;
         continue;
       }

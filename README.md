@@ -8,7 +8,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6.svg)
-![Go](https://img.shields.io/badge/Go-1.26-00add8.svg)
+![Go](https://img.shields.io/badge/Go-1.24+-00add8.svg)
 ![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
 
 <img src="assets/illustrations/01-one-trace-whole-story.png" alt="One trace_id from a browser click to the backend SQL it caused" width="760">
@@ -64,6 +64,8 @@ story; SigNoz's telemetry starts at the load balancer. GLASSPANE bridges that wi
 Full detail: [DOCS.md](./DOCS.md).
 
 ## Quickstart
+
+Prerequisites: Node ≥ 18, and — for the symbolicator service — **Go ≥ 1.24**.
 
 ```bash
 npm install                      # workspace deps
@@ -132,8 +134,8 @@ npx glasspane sourcemap upload --service meridian-web --release 1.4.2 apps/demo-
 | Demo webshop | ✅ one command, zero infra; premium storefront pass (8 products, SVG art, cart totals, search, responsive) — all faults and hooks intact |
 | Session Timeline viewer | ✅ rebuilt per design system + LIVE against real sessions; key-holding proxy server |
 | Cross-project | ✅ GLASSPANE error-spike alert → ARGUS autonomously confirmed the `.map()`-on-non-array hypothesis at 55% confidence, self-flagged below its 75% human-review threshold — the honesty system working as designed (assets/e6-…md) |
-| Playwright cross-browser / long-task / load suites | ❌ documented, deferred (Chrome is the verified path) |
-| Foundry casting for the full stack | ❌ deferred; local SigNoz assumed (see repo-level SETUP-NOTES) |
+| Playwright cross-browser (Chromium · Firefox · WebKit) | ✅ **LIVE-verified** on all three engines — every core RUM feature identical, plus symbolication across the V8/SpiderMonkey/JSC stack formats (assets/live-crossbrowser-verification.md). Chromium-only caveat: **CLS + long-task/LoAF attribution** (the `layout-shift`/`longtask` `PerformanceObserver` entry types don't exist in Firefox/WebKit — the SDK feature-detects and degrades gracefully, no errors). Dedicated load/stress suites remain deferred |
+| Foundry casting for the full stack | ❌ deferred; local SigNoz assumed. (Foundry is SigNoz's official deployment tool — [github.com/SigNoz/foundry](https://github.com/SigNoz/foundry); `foundryctl cast` applies a *casting*, its config.) |
 
 Packages: [packages/browser](./packages/browser/README.md) ·
 [packages/cli](./packages/cli/README.md) ·

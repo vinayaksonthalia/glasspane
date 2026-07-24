@@ -93,4 +93,4 @@ Our own audit caught the docs promising `npm i @glasspane/browser` (unpublished)
 - [hard-questions-answered.md](hard-questions-answered.md) — the full FAQ.
 - [newbie-glossary.md](newbie-glossary.md) — definitions for CORS, sampling, CLS, cardinality, and more.
 - [../06-bug-hunt.md](../06-bug-hunt.md) — how we found these limits (including the ones we caught in ourselves).
-- [../DOCS.md](../DOCS.md) — the canonical "honest asterisks" and edge-case inventory.
+- [../../DOCS.md](../../DOCS.md) — the canonical "honest asterisks" and edge-case inventory.
