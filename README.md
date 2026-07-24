@@ -25,6 +25,15 @@ It is the maximal read of "observe anything": not one more backend-shaped source
 whole missing RUM category — and a direct answer to SigNoz's top-upvoted issue **#5494
 (frontend sourcemap support in exceptions)**.
 
+## The story
+
+A frontend error used to be a dead end — a wall of minified garbage. One script tag
+later, the same bug reads like English and the whole session is yours to replay.
+
+<p align="center">
+  <img src="assets/illustrations/05-the-story.png" alt="Four panels: (1) frustrated at a minified 't.map is not a function' stack trace; (2) drop in one glasspane.js script tag; (3) the same error is now readable renderItems (cartlist.js:7:22) with the click to backend trace stitched whole; (4) replay the whole user session, confident." width="900">
+</p>
+
 ## What & why
 
 Every competitor (Datadog RUM, Grafana Faro, Sentry, New Relic Browser) has a browser

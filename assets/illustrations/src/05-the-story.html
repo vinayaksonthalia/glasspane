@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="sketch.css">
+<style>
+  body { --accent: #5B8DEF; }
+  .title { font-size: 52px; }
+  .badge { position:absolute; font-family:"Marker Felt","Chalkboard SE",cursive; font-size:22px; color:var(--accent); z-index:3; }
+  .phead { position:absolute; font-family:"Marker Felt","Chalkboard SE",cursive; font-size:24px; color:var(--ink); z-index:3; }
+  .pcap  { position:absolute; font-size:21px; color:var(--gray); line-height:1.3; z-index:3; }
+  .pcap b { color:var(--ink); font-weight:normal; }
+  .screen { padding:12px 16px; }
+  .screen .label { font-size:22px; }
+  .screen .sub { font-size:17px; }
+  .cardtop { justify-content:flex-start; padding-top:12px; }
+  .mono { font-family:"Courier New",monospace; font-size:15px; letter-spacing:-0.3px; line-height:1.35; }
+  .storycap { position:absolute; font-family:"Marker Felt","Chalkboard SE",cursive; font-size:27px; color:var(--ink); text-align:center; width:100%; left:0; z-index:3; }
+  .storycap .em { color:var(--accent); }
+</style>
+</head>
+<body>
+  <div class="title" style="left:56px; top:34px;">the bug you could finally read</div>
+  <div class="subtitle" style="left:60px; top:100px;">a frontend error used to be a dead end. one script tag later&hellip; &mdash; GLASSPANE</div>
+
+<script src="sketch.js"></script>
+<script src="character.js"></script>
+<script src="story-builder.js"></script>
+<script>
+window.addEventListener("load", () => {
+  Sketch.init();
+  Sketch.underline(".title");
+  const S = Story, A = S.getAccent();
+
+  // ---- panel 1: garbage error -------------------------------------------
+  S.frame(0); S.badge(0, 1);
+  S.headline(0, "the error");
+  const sc1 = S.screen(0, '<div class="mono red-ink" style="text-align:left; width:100%;">Uncaught TypeError:<br>t.map is not a function<br><span style="color:var(--gray)">&nbsp;at a.&lt;anonymous&gt;:1:3891</span></div>', 54, 258, 116, "cardtop", "var(--red)");
+  S.character(0, "frustrated", { cy: 404 });
+  S.caption(0, "a stack trace made of<br><b>minified garbage.</b>");
+
+  // ---- panel 2: one script tag ------------------------------------------
+  S.frame(1); S.badge(1, 2);
+  S.headline(1, "one script tag");
+  const sc2 = S.screen(1, '<div class="mono" style="text-align:left; width:100%;"><span style="color:var(--gray)">&lt;head&gt;</span><br>&nbsp;&lt;script src=<br>&nbsp;&nbsp;<span style="color:var(--accent)">"glasspane.js"</span>&gt;<br><span style="color:var(--gray)">&lt;/head&gt;</span></div>', 54, 250, 120, "cardtop");
+  S.character(1, "determined", { cy: 404, dx: -14 });
+  S.caption(1, "you drop in<br><b>one script tag.</b>");
+
+  // ---- panel 3: readable + stitched -------------------------------------
+  S.frame(2); S.badge(2, 3);
+  S.headline(2, "now it's readable");
+  const sc3 = S.screen(2, '<div class="mono" style="text-align:left; width:100%; margin-bottom:6px;"><span style="color:var(--accent)">renderItems</span><br>&nbsp;(cartlist.js:<b>7:22</b>)</div>', 50, 258, 130, "cardtop");
+  S.character(2, "aha", { cy: 406 });
+  S.caption(2, "the same error, in<br><b>English</b> &mdash; trace <b>whole.</b>");
+
+  // ---- panel 4: whole session -------------------------------------------
+  S.frame(3); S.badge(3, 3 + 1);
+  S.headline(3, "the whole session");
+  const sc4 = S.screen(3, '<div class="mono" style="text-align:left; width:100%;"><span style="color:var(--gray)">session</span> #a1f2c&hellip;</div>', 50, 250, 132, "cardtop");
+  S.character(3, "confident", { cy: 406 });
+  S.caption(3, "you replay the<br><b>whole journey.</b>");
+
+  // ---- decorative drawings ----------------------------------------------
+  // panel 3: stitched trace chain  click -> fetch -> service -> db
+  (function chain(s){
+    const y = s.top + 92, xs = [s.left+34, s.left+98, s.left+162, s.left+222];
+    xs.forEach((x,i)=>{ Sketch.circle(x, y, 7, { color:A, width:2.3, seed:600+i, fill:(i===3? A : "none") }); if(i<3) Sketch.arrow(x+8, y, xs[i+1]-8, y, { color:A, width:2, head:8, seed:610+i, jit:0.5 }); });
+    const labels = ["click","fetch","svc","db"];
+    labels.forEach((t,i)=>{ S.el("mono", t, `position:absolute; left:${xs[i]-24}px; top:${y+11}px; width:48px; text-align:center; color:var(--gray); z-index:3; font-size:13px;`); });
+  })(sc3);
+  // panel 4: session timeline bars (spans over time)
+  (function timeline(s){
+    const bx = s.left + 20, tw = s.w - 40; let by = s.top + 44;
+    const bars = [[0,1.0],[0.12,0.55],[0.30,0.7],[0.22,0.4],[0.5,0.45]];
+    bars.forEach((b,i)=>{ const x1 = bx + tw*b[0], x2 = x1 + tw*b[1]; Sketch.line(x1, by, x2, by, { color:A, width:5, jit:0.6, seed:640+i, opacity:0.9 }); by += 15; });
+  })(sc4);
+
+  // ---- sequence arrows ---------------------------------------------------
+  [0,1,2].forEach(i => S.seqArrow(i, 452));
+
+  // ---- story caption arc ------------------------------------------------
+  S.el("storycap",
+    'one script tag &mdash; from finger to database, the frontend is finally <span class="em">legible</span>.',
+    'top:690px;');
+
+  window.__sketchDone = true;
+});
+</script>
+</body>
+</html>
