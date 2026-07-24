@@ -2,61 +2,102 @@
 
 <img src="assets/brand/logo-1200.png" alt="GLASSPANE" width="420">
 
-# GLASSPANE — Real User Monitoring & Session Traces for SigNoz
+# GLASSPANE
 
-**One script tag, from finger to database — the frontend category SigNoz is missing.**
+**One script tag turns real user sessions into standards-clean OpenTelemetry for SigNoz — the frontend category it's missing.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6.svg)
-![Go](https://img.shields.io/badge/Go-1.24+-00add8.svg)
-![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
+[![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178c6.svg)](packages/browser)
+[![Last commit](https://img.shields.io/github/last-commit/vinayaksonthalia/glasspane.svg)](https://github.com/vinayaksonthalia/glasspane/commits)
+[![Repo size](https://img.shields.io/github/repo-size/vinayaksonthalia/glasspane.svg)](https://github.com/vinayaksonthalia/glasspane)
 
-<img src="assets/illustrations/01-one-trace-whole-story.png" alt="One trace_id from a browser click to the backend SQL it caused" width="760">
+[See it work](#see-it-work) · [Why GLASSPANE](#why-glasspane) · [Quickstart](#quickstart) · [Symbolication](#symbolication) · [Architecture](#architecture) · [Privacy](#privacy--discipline) · [Status](#honest-status) · [Learn](#learn)
 
 </div>
 
-> **One script tag, from finger to database.** GLASSPANE turns real user sessions into
-> standards-clean OpenTelemetry: Web Vitals as metrics, sessions as traces stitched
-> end-to-end into your backend traces, JS errors symbolicated through sourcemaps into
-> readable stacks — packaged and dashboarded for SigNoz. It gives SigNoz the category it
-> is missing entirely: **the frontend**.
+## See it work
 
-It is the maximal read of "observe anything": not one more backend-shaped source, but the
-whole missing RUM category — and a direct answer to SigNoz's top-upvoted issue **#5494
-(frontend sourcemap support in exceptions)**.
+A `≤15 KB` gzipped SDK (currently **9.89 KB**) that captures Web Vitals, sessions, errors, and rage clicks — and stitches a browser click straight through to the backend SQL it caused. This is a browser RUM SDK, so here is the RUM, on real SigNoz:
+
+| One trace_id: finger to database | Minified garbage → readable source |
+|---|---|
+| [<img src="assets/screenshots/m2-01-stitched-trace-click-to-backend.png" alt="A SigNoz trace waterfall: user.click (meridian-web, browser) → HTTP POST → POST /api/checkout (meridian-api, backend) → checkout.process, all under one trace_id." width="100%">](assets/screenshots/m2-01-stitched-trace-click-to-backend.png) | [<img src="assets/screenshots/m3-02-symbolicated-log-detail.png" alt="A SigNoz error log detail: the minified stack (shop.min.js:1:1042) alongside exception.stacktrace.symbolicated with readable frames like renderItems (src/cartlist.js:7:22)." width="100%">](assets/screenshots/m3-02-symbolicated-log-detail.png) |
+| A browser `user.click` roots the trace; the injected `traceparent` continues it into `meridian-api`. | `t.map is not a function` re-emitted as queryable telemetry: `renderItems (src/cartlist.js:7:22)`. |
+
+*Both shots are live against self-hosted SigNoz — evidence in [`assets/live-e2e-m2-stitched-trace.md`](assets/live-e2e-m2-stitched-trace.md) and [`assets/live-symbolication-m3.md`](assets/live-symbolication-m3.md).*
+
+## Why GLASSPANE
+
+Every competitor (Datadog RUM, Grafana Faro, Sentry, New Relic Browser) has a browser story; SigNoz's telemetry starts at the load balancer. A frontend error there is a dead end — a wall of minified garbage. GLASSPANE bridges that gap with one script tag, and is a direct answer to SigNoz's top-upvoted issue **[#5494](https://github.com/SigNoz/signoz/issues/5494) (frontend sourcemap support in exceptions)**.
+
+- **`@glasspane/browser`** — a `≤15 KB` gz TypeScript SDK (size-gated in CI): Web Vitals → OTLP metrics; `session.id` + `user.pseudo_id` on every signal; fetch/XHR spans that inject W3C `traceparent` so the **browser span roots the backend trace**; `onerror`/`unhandledrejection` → OTel logs with full stacks; SPA route spans; rage/dead clicks; PII scrubbing **on by default**; batching, `sendBeacon` on unload, rate caps, sampling, DNT/consent, kill switch.
+- **Symbolicator (Go) + `glasspane sourcemap upload`** — sourcemaps keyed by `(service.name, service.version)`; error logs re-emitted with `stack.symbolicated=true` and readable frames as *queryable telemetry*, grouped by `error.group_id`.
+- **Dashboard pack + alerts** — importable SigNoz JSON (Web Vitals / Errors / Sessions) and seedable rules (INP regression, error spike, LCP).
+- **Session Timeline viewer** — enter a `session.id`, see the whole journey assembled across traces via `query_range` v5, deep-linking back into SigNoz.
+- **Meridian demo webshop** — one command, zero infra (console-exporter fallback), with documented faults for the demo.
 
 ## The story
 
-A frontend error used to be a dead end — a wall of minified garbage. One script tag
-later, the same bug reads like English and the whole session is yours to replay.
+A frontend error used to be a dead end. One script tag later, the same bug reads like English and the whole session is yours to replay.
 
 <p align="center">
-  <img src="assets/illustrations/05-the-story.png" alt="Four panels: (1) frustrated at a minified 't.map is not a function' stack trace; (2) drop in one glasspane.js script tag; (3) the same error is now readable renderItems (cartlist.js:7:22) with the click to backend trace stitched whole; (4) replay the whole user session, confident." width="900">
+  <img src="assets/illustrations/05-the-story.png" alt="Four panels: (1) frustrated at a minified 't.map is not a function' stack; (2) drop in one glasspane.js script tag; (3) the same error now reads renderItems (cartlist.js:7:22), stitched whole to the backend trace; (4) replay the whole user session, confident." width="900">
 </p>
 
-## What & why
+## Quickstart
 
-Every competitor (Datadog RUM, Grafana Faro, Sentry, New Relic Browser) has a browser
-story; SigNoz's telemetry starts at the load balancer. GLASSPANE bridges that with:
+Prerequisites: Node ≥ 18, and — for the symbolicator service — Go ≥ 1.24.
 
-- **`@glasspane/browser`** — a ≤15 KB gz (size-gated in `scripts/verify.sh`; a ready
-  GitHub Actions workflow ships in `.github/workflows/`; currently **9.89 KB**) TypeScript SDK:
-  Web Vitals → OTLP metrics; `session.id` + `user.pseudo_id` on every signal; fetch/XHR
-  spans that inject W3C `traceparent` so the **browser span roots the backend trace**
-  (one `trace_id`: click → fetch → service → SQL); `onerror`/`unhandledrejection` → OTel
-  logs with full stacks; SPA route spans; rage/dead clicks; PII scrubbing **on by default**;
-  batching + `sendBeacon` on unload; rate caps, sampling, DNT/consent, kill switch.
-- **Symbolicator** (Go) + **`glasspane sourcemap upload`** CLI — sourcemaps keyed by
-  `(service.name, service.version)`; error logs are re-emitted with
-  `stack.symbolicated=true` and readable frames as *queryable telemetry*
-  (`t.map is not a function` → `renderItems (src/cartlist.js:7:22)`), grouped by
-  `error.group_id`.
-- **Dashboard pack + alerts** — importable SigNoz JSON (Web Vitals / Errors / Sessions)
-  and seedable alert rules (INP regression, error spike, LCP).
-- **Meridian demo webshop** — one command, works with zero infra (console exporter
-  fallback), with documented faults for the demo.
-- **Session Timeline viewer** — enter a `session.id`, see the whole journey assembled
-  across traces via `query_range` v5, deep-linking back into SigNoz.
+```bash
+npm install                                   # workspace deps
+npm run build                                 # SDK (ESM + IIFE) + CLI
+npm test                                       # 92 unit tests (83 SDK + 9 CLI, offline)
+npm run size                                   # bundle-size gate (≤15 KB gz)
+(cd services/symbolicator && go test ./...)   # golden symbolication tests
+npm run demo                                   # Meridian webshop → http://localhost:3333
+```
+
+Instrument any app with zero build step in *your* app — serve `packages/browser/dist/glasspane.iife.js` next to your pages (`npx glasspane init` prints this snippet):
+
+```html
+<script src="/glasspane.iife.js"
+        data-endpoint="http://localhost:4318" data-app="webshop" data-release="1.4.2"></script>
+```
+
+### Send to a live SigNoz
+
+```bash
+open http://localhost:3333/?otlp=1          # demo shop ships telemetry to SigNoz
+bash dashboards/import.sh                    # import dashboards + seed alerts
+GLASSPANE_UPSTREAM_OTLP=http://localhost:4318 go run ./services/symbolicator &
+npx glasspane sourcemap upload --service meridian-web --release 1.4.2 apps/demo-webshop/public/dist/shop.min.js.map
+```
+
+SigNoz's collector must allow your page origin on its OTLP HTTP receiver (`receivers.otlp.protocols.http.cors.allowed_origins`).
+
+<details>
+<summary><b>SigNoz Cloud (needs the programmatic entry point)</b></summary>
+
+Cloud ingestion requires a `signoz-ingestion-key` header, which the zero-build `<script>` tag can't carry — use `Glasspane.init({…})`:
+
+```js
+Glasspane.init({
+  app: "webshop",
+  endpoint: "https://ingest.<region>.signoz.cloud",
+  headers: { "signoz-ingestion-key": "<your-ingestion-key>" },
+});
+```
+</details>
+
+**The demo script:** `npm run demo` and click around Meridian (offline console mode) → `?otlp=1` sends the same signals to SigNoz, fetch spans carrying `traceparent` → **break the cart** for a symbolicated error → **checkout** hits a deliberate 2.5 s endpoint (slow-fetch span) → **track my order** does nothing on purpose (rage/dead clicks) → import `dashboards/*.json` and open the Session Timeline viewer with your `session.id`.
+
+## Symbolication
+
+Upload sourcemaps once; every matching error log is re-emitted with a readable stack as a new queryable attribute — the minified original is preserved beside it.
+
+| Before — a wall of minified garbage | After — `exception.stacktrace.symbolicated` |
+|---|---|
+| [<img src="assets/screenshots/m3-03-minified-log-before.png" alt="Error log with only a minified stacktrace: shop.min.js:1:29, shop.min.js:1:181, shop.min.js:1:1042." width="100%">](assets/screenshots/m3-03-minified-log-before.png) | [<img src="assets/screenshots/m3-02-symbolicated-log-detail.png" alt="The same log after upload, now carrying a readable symbolicated stack: renderItems (src/cartlist.js:7:22), breakCart (src/cartlist.js:15:10)." width="100%">](assets/screenshots/m3-02-symbolicated-log-detail.png) |
 
 ## Architecture
 
@@ -72,126 +113,48 @@ story; SigNoz's telemetry starts at the load balancer. GLASSPANE bridges that wi
 
 Full detail: [DOCS.md](./DOCS.md).
 
-## Quickstart
+## Privacy & discipline
 
-Prerequisites: Node ≥ 18, and — for the symbolicator service — **Go ≥ 1.24**.
+The boring parts, done properly.
 
-```bash
-npm install                      # workspace deps
-npm run build                    # SDK (ESM + IIFE) + CLI
-npm test                         # 92 unit tests (83 SDK + 9 CLI, offline; +3 viewer tests via verify.sh)
-npm run size                     # bundle-size gate (≤15 KB gz)
-(cd services/symbolicator && go test ./...)   # golden symbolication tests
-npm run demo                     # Meridian webshop → http://localhost:3333
-```
-
-Instrument any app (zero build step in *your* app — the SDK itself is not on npm yet,
-so build it from source once as above, then copy/serve
-`packages/browser/dist/glasspane.iife.js` next to your pages):
-
-```html
-<script src="/glasspane.iife.js"
-        data-endpoint="http://localhost:4318" data-app="webshop" data-release="1.4.2"></script>
-```
-
-`npx glasspane init` prints this snippet. (`npm i @glasspane/browser` / the unpkg URL
-become real once the packages are published.)
-
-### SigNoz Cloud
-
-GLASSPANE works with SigNoz Cloud too — point it at your region's OTLP/HTTP ingestion
-endpoint and pass the ingestion key as a header. This needs the programmatic entry point,
-because the OTLP posts must carry a `signoz-ingestion-key` header:
-
-```js
-Glasspane.init({
-  app: "webshop",
-  endpoint: "https://ingest.<region>.signoz.cloud",   // your Cloud region's OTLP/HTTP endpoint
-  headers: { "signoz-ingestion-key": "<your-ingestion-key>" },
-});
-```
-
-`endpoint` and `headers` are the config fields the SDK reads (`packages/browser/src/config.ts`).
-**Honest limitation:** the zero-build `<script>`-tag path has no `data-` attribute for custom
-headers, so Cloud ingestion (which requires the key header) must use the `Glasspane.init({…})`
-call above rather than the script tag.
-
-With SigNoz running locally (UI :8080, OTLP :4318 — CORS must allow your page origin on
-the collector's OTLP HTTP receiver, `receivers.otlp.protocols.http.cors.allowed_origins`):
-
-```bash
-open http://localhost:3333/?otlp=1          # demo shop ships telemetry to SigNoz
-bash dashboards/import.sh                   # import dashboards + seed alerts
-GLASSPANE_UPSTREAM_OTLP=http://localhost:4318 go run ./services/symbolicator &
-npx glasspane sourcemap upload --service meridian-web --release 1.4.2 apps/demo-webshop/public/dist/shop.min.js.map
-```
-
-## The demo script
-
-1. `npm run demo` → click around Meridian; watch OTLP batches in the console (offline mode).
-2. `?otlp=1` → same signals land in SigNoz; fetch spans carry `traceparent`, so an
-   OTel-instrumented backend continues the browser-rooted trace (the demo server echoes
-   the header to prove it arrived).
-3. **Break the cart** → minified `TypeError` becomes an ERROR log; after
-   `glasspane sourcemap upload`, the symbolicator re-emits it with readable frames.
-4. **Checkout** → deliberate 2.5 s endpoint; the slow fetch span shows where time went.
-5. **Track my order** (does nothing, on purpose) → rage/dead click spans.
-6. Import `dashboards/*.json`; open the Session Timeline viewer with your `session.id`.
-
-## Privacy & discipline (the boring parts, done properly)
-
-- **No input values are ever captured.** Emails, JWTs, bearer tokens, token-ish query
-  params and 7+ digit runs are redacted from URLs/messages/stacks by default (allowlist model).
-- DNT honored; `Glasspane.setConsent(false)` halts emission; `?glasspane=off` kill switch.
-- **Cardinality:** `session.id`/`user.pseudo_id` go on spans, logs and counters — a hard
-  guard rejects them on histograms; routes are templated (`/order/123` → `/order/:id`)
-  before becoming labels.
-- Caps: 1000 events/min/session + 5000/session ceiling; bounded drop-oldest queue;
-  `sampleRate` for production.
+- **No input values are ever captured.** Emails, JWTs, bearer tokens, token-ish query params and 7+ digit runs are redacted from URLs/messages/stacks by default (allowlist model).
+- **Consent respected.** DNT honored; `Glasspane.setConsent(false)` halts emission; `?glasspane=off` kill switch.
+- **Cardinality guarded.** `session.id`/`user.pseudo_id` go on spans, logs and counters — a hard guard rejects them on histograms; routes are templated (`/order/123` → `/order/:id`) before becoming labels.
+- **Bounded.** 1000 events/min/session + 5000/session ceiling; drop-oldest queue; `sampleRate` for production.
 
 ## Honest status
 
 | Piece | Status |
 |---|---|
-| SDK core (vitals, sessions, stitching, errors, privacy, caps, beacon) | ✅ **LIVE-verified** on real SigNoz + 83 SDK unit tests. NEW: interaction tracing (a click ROOTS the stitched trace), `logsEndpoint` symbolicator routing, `Glasspane.setFlags()` feature-flag context |
-| The stitched trace (click → fetch → backend → work, one trace_id) | ✅ **LIVE** — see assets/live-e2e-m2-stitched-trace.md + the waterfall screenshot |
-| SPA routes, rage/dead clicks | ✅ **LIVE-verified** (route templating `/order/:id`; rage burst → 1 rage + 6 dead spans) |
-| Symbolicator + CLI | ✅ golden tests + **LIVE**: real sourcemap upload → `stack.symbolicated=true`, readable frames in SigNoz (before/after screenshots) |
-| Dashboards + alerts | ✅ imported LIVE via APIs (rules at /api/v2/rules), panels verified on real traffic; incl. rage-heatmap, broken-stitch detector, flag-combo and symbolication-gap panels |
-| Trace funnel on RUM spans | ✅ LIVE — click→fetch→backend funnel with real drop-off numbers |
-| Demo webshop | ✅ one command, zero infra; premium storefront pass (8 products, SVG art, cart totals, search, responsive) — all faults and hooks intact |
-| Session Timeline viewer | ✅ rebuilt per design system + LIVE against real sessions; key-holding proxy server |
-| Cross-project | ✅ GLASSPANE error-spike alert → ARGUS autonomously confirmed the `.map()`-on-non-array hypothesis at 55% confidence, self-flagged below its 75% human-review threshold — the honesty system working as designed (assets/e6-…md) |
-| Playwright cross-browser (Chromium · Firefox · WebKit) | ✅ **LIVE-verified** on all three engines — every core RUM feature identical, plus symbolication across the V8/SpiderMonkey/JSC stack formats (assets/live-crossbrowser-verification.md). Chromium-only caveat: **CLS + long-task/LoAF attribution** (the `layout-shift`/`longtask` `PerformanceObserver` entry types don't exist in Firefox/WebKit — the SDK feature-detects and degrades gracefully, no errors). Dedicated load/stress suites remain deferred |
-| Foundry casting for the full stack | ❌ deferred; local SigNoz assumed. (Foundry is SigNoz's official deployment tool — [github.com/SigNoz/foundry](https://github.com/SigNoz/foundry); `foundryctl cast` applies a *casting*, its config.) |
+| SDK core (vitals, sessions, stitching, errors, privacy, caps, beacon) | ✅ **Live-verified** on real SigNoz + 83 SDK unit tests, incl. interaction tracing (a click roots the stitched trace) and feature-flag context |
+| Stitched trace (click → fetch → backend → work, one trace_id) | ✅ **Live** — [evidence](assets/live-e2e-m2-stitched-trace.md) + the waterfall above |
+| SPA routes, rage/dead clicks | ✅ **Live-verified** (route templating `/order/:id`; rage burst → 1 rage + 6 dead spans) |
+| Symbolicator + CLI | ✅ golden tests + **Live**: real upload → `stack.symbolicated=true`, [before/after above](assets/live-symbolication-m3.md) |
+| Dashboards + alerts | ✅ imported **Live** via APIs; panels verified on real traffic ([Web Vitals](assets/screenshots/m4-01-dashboard-web-vitals.png), errors, sessions, rage-heatmap, broken-stitch, symbolication-gap) |
+| Trace funnel on RUM spans | ✅ **Live** — click→fetch→backend funnel with real drop-off numbers |
+| Session Timeline viewer | ✅ **Live** against real sessions; key-holding proxy server |
+| Demo webshop | ✅ one command, zero infra; 8 products, cart totals, search, responsive — all faults intact |
+| Cross-project (ARGUS) | ✅ GLASSPANE error-spike alert → ARGUS confirmed the `.map()`-on-non-array hypothesis at 55%, self-flagged below its 75% threshold ([evidence](assets/e6-argus-rca-of-glasspane-incident-inv-0d3daf4f0f.md)) |
+| Playwright cross-browser (Chromium · Firefox · WebKit) | ✅ **Live-verified** on all three engines ([evidence](assets/live-crossbrowser-verification.md)). Caveat: CLS + long-task attribution are Chromium-only (the entry types don't exist in Firefox/WebKit — the SDK feature-detects and degrades gracefully). Load/stress suites deferred |
+| npm publish of the SDK packages | ❌ not yet — build from source as in Quickstart; `npm i @glasspane/browser` / the unpkg URL go live once published |
+| Foundry casting for the full stack | ❌ deferred; local SigNoz assumed |
 
-Packages: [packages/browser](./packages/browser/README.md) ·
-[packages/cli](./packages/cli/README.md) ·
-[services/symbolicator](./services/symbolicator/README.md) ·
-[dashboards](./dashboards/README.md) ·
-[apps/demo-webshop](./apps/demo-webshop/README.md) ·
-[apps/session-timeline](./apps/session-timeline/README.md)
+Packages: [browser](./packages/browser/README.md) · [cli](./packages/cli/README.md) · [symbolicator](./services/symbolicator/README.md) · [dashboards](./dashboards/README.md) · [demo-webshop](./apps/demo-webshop/README.md) · [session-timeline](./apps/session-timeline/README.md)
 
 ## Compatibility & uninstall
 
-**Compatibility:** live-verified against **self-hosted SigNoz v0.132.2**; also works with SigNoz
-Cloud via the programmatic `init()` above.
+**Compatibility:** live-verified against **self-hosted SigNoz v0.132.2**; also works with SigNoz Cloud via the programmatic `init()` above.
 
-**Uninstall:** remove the `<script>` tag (or the `Glasspane.init(...)` call) from your pages;
-the SDK stops emitting immediately with no residue. To clean up the SigNoz side, delete the
-imported GLASSPANE dashboards and alert rules (the Web Vitals / Errors / Sessions dashboards and
-the INP/error-spike/LCP rules seeded by `dashboards/import.sh`), and stop the symbolicator service.
+**Uninstall:** remove the `<script>` tag (or `Glasspane.init(...)` call) — the SDK stops emitting immediately with no residue. To clean up the SigNoz side, delete the imported GLASSPANE dashboards and alert rules and stop the symbolicator service.
 
 ## Learn
 
-A full teaching curriculum lives in [`learning/`](learning/README.md) — the big
-picture, how the browser-to-database pipeline works, a SigNoz API deep-dive (CORS,
-the histogramQuantile UDF bug, dashboard schema drift), the tech stack and
-trade-offs, an FAQ (with honest limits and a glossary), the design rationale,
-and a bug-hunt diary. Start at [`learning/README.md`](learning/README.md).
+A full teaching curriculum lives in [`learning/`](learning/README.md) — the big picture, how the browser-to-database pipeline works, a SigNoz API deep-dive (CORS, the histogramQuantile UDF bug, dashboard schema drift), the tech stack and trade-offs, an FAQ (with honest limits and a glossary), the design rationale, and a bug-hunt diary. Start at [`learning/README.md`](learning/README.md).
 
-## A note on how this was built
+---
 
-AI coding assistants were used during development. The SDK, Go symbolicator, dashboards,
-and demo are original work, and every live claim in this README is backed by evidence
-under [`assets/`](assets/).
+## AI disclosure
+
+AI coding assistants were used during development. The SDK, Go symbolicator, dashboards, and demo are original work, and every live claim in this README is backed by evidence under [`assets/`](assets/).
+
+<div align="center"><sub>Built for the SigNoz observability ecosystem · give SigNoz the frontend.</sub></div>
