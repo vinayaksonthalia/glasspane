@@ -1,6 +1,6 @@
 # The Tech Stack — every choice, and the honest trade-off
 
-**In one line:** A hand-rolled OTLP layer instead of the OTel JS SDK (9.87 KB vs 40–60 KB), `web-vitals` as the only runtime dependency, a Go symbolicator, OTLP/HTTP JSON over protobuf, and a filesystem sourcemap store — each choice made to keep one script tag tiny, private, and standards-pure.
+**In one line:** A hand-rolled OTLP layer instead of the OTel JS SDK (9.89 KB vs 40–60 KB), `web-vitals` as the only runtime dependency, a Go symbolicator, OTLP/HTTP JSON over protobuf, and a filesystem sourcemap store — each choice made to keep one script tag tiny, private, and standards-pure.
 
 ---
 
@@ -29,7 +29,7 @@ Building GLASSPANE is like designing the smallest possible backpack that still c
 
 The single most important choice was **not** using the official OpenTelemetry JavaScript SDK. `@opentelemetry/sdk-trace-web` plus exporters is roughly 40–60 KB gzipped — which blows the ≤15 KB budget before we've written a line of our own code. The whole pitch is "one tiny script tag"; a 60 KB RUM agent is a non-starter on a real page.
 
-So we emit OTLP/HTTP **JSON** directly — spans, logs, and metrics — in about 200 lines. The insight that makes this safe: **the wire format is the stable contract; the SDK is not.** We keep the semantic conventions (`browser.*`, `session.id`, `exception.*`, `http.*`) and W3C `traceparent`, so our output is *indistinguishable from "real" OTel on the wire.* The result reads **9.87 KB gz** against a 15 KB gate — a number nobody can fake by demo day, which is exactly what justifies the hand-roll as *engineering, not laziness.*
+So we emit OTLP/HTTP **JSON** directly — spans, logs, and metrics — in about 200 lines. The insight that makes this safe: **the wire format is the stable contract; the SDK is not.** We keep the semantic conventions (`browser.*`, `session.id`, `exception.*`, `http.*`) and W3C `traceparent`, so our output is *indistinguishable from "real" OTel on the wire.* The result reads **9.89 KB gz** against a 15 KB gate — a number nobody can fake by demo day, which is exactly what justifies the hand-roll as *engineering, not laziness.*
 
 **The honest trade-off:** we own an encoder that has to track the OTLP JSON field names precisely (we spot-check them against the spec in unit tests), and we forgo the SDK's auto-instrumentation ecosystem. For a size-constrained RUM agent, that's the right call; for a backend service where 60 KB is nothing, it wouldn't be.
 

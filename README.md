@@ -31,7 +31,7 @@ Every competitor (Datadog RUM, Grafana Faro, Sentry, New Relic Browser) has a br
 story; SigNoz's telemetry starts at the load balancer. GLASSPANE bridges that with:
 
 - **`@glasspane/browser`** — a ≤15 KB gz (size-gated in `scripts/verify.sh`; a ready
-  GitHub Actions workflow ships in `.github/workflows/`; currently **9.87 KB**) TypeScript SDK:
+  GitHub Actions workflow ships in `.github/workflows/`; currently **9.89 KB**) TypeScript SDK:
   Web Vitals → OTLP metrics; `session.id` + `user.pseudo_id` on every signal; fetch/XHR
   spans that inject W3C `traceparent` so the **browser span roots the backend trace**
   (one `trace_id`: click → fetch → service → SQL); `onerror`/`unhandledrejection` → OTel
@@ -88,6 +88,25 @@ so build it from source once as above, then copy/serve
 `npx glasspane init` prints this snippet. (`npm i @glasspane/browser` / the unpkg URL
 become real once the packages are published.)
 
+### SigNoz Cloud
+
+GLASSPANE works with SigNoz Cloud too — point it at your region's OTLP/HTTP ingestion
+endpoint and pass the ingestion key as a header. This needs the programmatic entry point,
+because the OTLP posts must carry a `signoz-ingestion-key` header:
+
+```js
+Glasspane.init({
+  app: "webshop",
+  endpoint: "https://ingest.<region>.signoz.cloud",   // your Cloud region's OTLP/HTTP endpoint
+  headers: { "signoz-ingestion-key": "<your-ingestion-key>" },
+});
+```
+
+`endpoint` and `headers` are the config fields the SDK reads (`packages/browser/src/config.ts`).
+**Honest limitation:** the zero-build `<script>`-tag path has no `data-` attribute for custom
+headers, so Cloud ingestion (which requires the key header) must use the `Glasspane.init({…})`
+call above rather than the script tag.
+
 With SigNoz running locally (UI :8080, OTLP :4318 — CORS must allow your page origin on
 the collector's OTLP HTTP receiver, `receivers.otlp.protocols.http.cors.allowed_origins`):
 
@@ -143,6 +162,16 @@ Packages: [packages/browser](./packages/browser/README.md) ·
 [dashboards](./dashboards/README.md) ·
 [apps/demo-webshop](./apps/demo-webshop/README.md) ·
 [apps/session-timeline](./apps/session-timeline/README.md)
+
+## Compatibility & uninstall
+
+**Compatibility:** live-verified against **self-hosted SigNoz v0.132.2**; also works with SigNoz
+Cloud via the programmatic `init()` above.
+
+**Uninstall:** remove the `<script>` tag (or the `Glasspane.init(...)` call) from your pages;
+the SDK stops emitting immediately with no residue. To clean up the SigNoz side, delete the
+imported GLASSPANE dashboards and alert rules (the Web Vitals / Errors / Sessions dashboards and
+the INP/error-spike/LCP rules seeded by `dashboards/import.sh`), and stop the symbolicator service.
 
 ## Learn
 

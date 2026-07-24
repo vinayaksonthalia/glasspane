@@ -38,9 +38,9 @@ Honestly: we don't fully know, because **Chrome is the only verified path.** The
 
 ---
 
-## Is "9.87 KB" and "CI-gated" real?
+## Is "9.89 KB" and "CI-gated" real?
 
-The 9.87 KB is real and re-runnable — `npm run size` against a 15 KB `size-limit` gate on the built IIFE bundle (an auditor independently measured 9.24 KB on their build). The word "CI-gated" we walked back: for most of the build the gate ran *locally* in `verify.sh` (there wasn't even a git repo yet), so we now say "size-gated in `verify.sh`, CI workflow included and live once the repo is public." The gate is real; where it runs is stated plainly. That correction came out of our own audit — the honesty is part of the point.
+The 9.89 KB is real and re-runnable — `npm run size` against a 15 KB `size-limit` gate on the built IIFE bundle (an auditor independently measured 9.24 KB on their build). The word "CI-gated" we walked back: for most of the build the gate ran *locally* in `verify.sh` (there wasn't even a git repo yet), so we now say "size-gated in `verify.sh`, CI workflow included and live once the repo is public." The gate is real; where it runs is stated plainly. That correction came out of our own audit — the honesty is part of the point.
 
 ---
 

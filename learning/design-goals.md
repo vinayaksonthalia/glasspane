@@ -48,7 +48,7 @@ A risk you can retire on day one is a very different animal from one that surfac
 
 ## Where the design can fail (and the guardrails)
 
-- **SDK bloat past the size budget** → a `size-limit` gate fails the build past 15 KB gz (it currently sits around 9.87 KB).
+- **SDK bloat past the size budget** → a `size-limit` gate fails the build past 15 KB gz (it currently sits around 9.89 KB).
 - **Cardinality blow-up** if `session.id` leaks onto a histogram label → a hard guard rejects high-cardinality ids at the metric boundary, with a regression test. (A carve-out that once allowed `session.id` on a *counter* was itself a bug — see [06-bug-hunt.md](06-bug-hunt.md).)
 - **Scope explosion** → session replay is explicitly out of scope; rage/dead clicks buy most of the "what frustrated the user" value at a fraction of the bundle and privacy cost. The cut list is written down before it's needed, so cutting under pressure is a decision, not a panic.
 - **Partial coverage under ad-blockers** → some blockers will drop the OTLP POST; GLASSPANE degrades gracefully (bounded drop-oldest queue, never a page crash) and does not try to evade blockers, which would betray the privacy-first stance.

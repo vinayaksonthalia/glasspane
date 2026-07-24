@@ -22,7 +22,7 @@ Every file follows the same shape: **In one line → an ELI10 analogy → the re
 - **[00-the-big-picture.md](00-the-big-picture.md)** — why GLASSPANE exists: SigNoz's missing frontend category, issue #5494, the market gap, and why we chose it. *For: everyone.*
 - **[01-how-it-works.md](01-how-it-works.md)** — the pipeline click-to-database: script tag → session → four signal types → the traceparent stitch → symbolication → the one admission gate → SigNoz. *For: a smart beginner.*
 - **[02-signoz-deep-dive.md](02-signoz-deep-dive.md)** — everything SigNoz taught us: the CORS wall, the ClickHouse `histogramQuantile` UDF that had never loaded, dashboard schema drift, the v2 rules channel requirement, and the deep query surfaces (funnels, NOT EXISTS, `hasAll`). *For: engineers.*
-- **[03-the-tech-stack.md](03-the-tech-stack.md)** — every choice and the honest trade-off: hand-rolled OTLP (9.87 KB vs 40–60 KB), `web-vitals`, the Go symbolicator, re-emission over UI-patching, and the testing strategy. *For: engineers.*
+- **[03-the-tech-stack.md](03-the-tech-stack.md)** — every choice and the honest trade-off: hand-rolled OTLP (9.89 KB vs 40–60 KB), `web-vitals`, the Go symbolicator, re-emission over UI-patching, and the testing strategy. *For: engineers.*
 - **[04-faq/](04-faq/)** — the Q&A trio:
   - [hard-questions-answered.md](04-faq/hard-questions-answered.md) — the hardest questions (vs Sentry/Faro, privacy, ad-blockers, Firefox), answered with evidence.
   - [honest-limits-what-we-dont-claim.md](04-faq/honest-limits-what-we-dont-claim.md) — every known limitation, stated plainly.

@@ -58,7 +58,7 @@ When other RUM-ish projects appear, these are the things a weekend copy can't re
 
 - **The stitch is hard to fake** — rooting the backend trace in the browser span needs correct W3C propagation + an instrumented backend + collector CORS; a Saturday-night attempt demos two disjoint traces.
 - **Symbolication as queryable telemetry** — anyone runs `source-map` in a script; the pipeline that makes readable stacks groupable/alertable in ClickHouse is product thinking.
-- **The size-gate receipt** — 9.87 KB vs the 40–60 KB official SDK, re-runnable by anyone.
+- **The size-gate receipt** — 9.89 KB vs the 40–60 KB official SDK, re-runnable by anyone.
 - **Privacy with a test, not a paragraph.**
 - **Cardinality discipline as content** — the detail SigNoz's own engineers will notice.
 

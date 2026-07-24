@@ -33,7 +33,7 @@ Open http://localhost:3333, open devtools console. Click around:
 
 Everything you see printed is exactly what would hit SigNoz — same wire format.
 
-Offline checks: `npm test` (83 SDK + 9 CLI tests) · `npm run size` (9.87 KB gz vs 15 KB
+Offline checks: `npm test` (83 SDK + 9 CLI tests) · `npm run size` (9.89 KB gz vs 15 KB
 gate) · `(cd services/symbolicator && go test ./...)` (golden symbolication tests) ·
 `bash scripts/verify.sh` (all of it).
 
@@ -142,7 +142,7 @@ sessions, `page.load`/`user.click`/fetch spans, interaction-rooted **traceparent
 stitching**, custom `track()` spans, rage/dead clicks, JS-error logs, **symbolication**,
 `sendBeacon` unload flush, and the **privacy scrub** (a fake email typed into a form → 0
 leaks on the wire, all three engines). No SDK change was needed — the standards-clean
-design already handled every engine (bundle unchanged, 9.87 KB gz; 83 tests green).
+design already handled every engine (bundle unchanged, 9.89 KB gz; 83 tests green).
 
 The only genuine differences are two Web-Vitals signals, and they trace to platform
 reality, not to GLASSPANE:
