@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/brand/logo-1200.png" alt="GLASSPANE" width="420">
+<img src="assets/brand/logo-1200.png" alt="GLASSPANE — Real User Monitoring and session traces for SigNoz" width="420">
 
 # GLASSPANE
 
