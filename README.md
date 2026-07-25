@@ -21,12 +21,17 @@
 
 A real user's click stitches through to the backend query it caused, and a wall of minified JavaScript turns back into source. Live on self-hosted SigNoz:
 
-| One trace_id: finger to database | Before — minified garbage | After — `exception.stacktrace.symbolicated` |
-|---|---|---|
-| [<img src="assets/screenshots/m2-01-stitched-trace-click-to-backend.png" alt="A SigNoz trace waterfall: user.click (meridian-web, browser) → HTTP POST → POST /api/checkout (meridian-api, backend) → checkout.process, all under one trace_id." width="100%">](assets/screenshots/m2-01-stitched-trace-click-to-backend.png) | [<img src="assets/screenshots/m3-03-minified-log-before.png" alt="Error log with only a minified stacktrace: shop.min.js:1:29, shop.min.js:1:181, shop.min.js:1:1042." width="100%">](assets/screenshots/m3-03-minified-log-before.png) | [<img src="assets/screenshots/m3-02-symbolicated-log-detail.png" alt="The same log after sourcemap upload, carrying a readable symbolicated stack: renderItems (src/cartlist.js:7:22), breakCart (src/cartlist.js:15:10)." width="100%">](assets/screenshots/m3-02-symbolicated-log-detail.png) |
-| A browser `user.click` roots the trace; the injected `traceparent` continues it into `meridian-api`. | `t.map is not a function` at `shop.min.js:1:1042` — a dead end. | Re-emitted as queryable telemetry: `renderItems (src/cartlist.js:7:22)`. |
+**One trace_id: finger to database.**
 
-*Evidence: [`live-e2e-m2-stitched-trace.md`](assets/live-e2e-m2-stitched-trace.md) · [`live-symbolication-m3.md`](assets/live-symbolication-m3.md).*
+[<img src="assets/screenshots/m2-01-stitched-trace-click-to-backend.png" alt="A SigNoz trace waterfall: user.click (meridian-web, browser) → HTTP POST → POST /api/checkout (meridian-api, backend) → checkout.process, all under one trace_id." width="100%">](assets/screenshots/m2-01-stitched-trace-click-to-backend.png)
+
+A browser `user.click` roots the trace; the injected `traceparent` continues it into `meridian-api`. Evidence: [`live-e2e-m2-stitched-trace.md`](assets/live-e2e-m2-stitched-trace.md).
+
+**A wall of minified garbage, turned back into source.**
+
+[<img src="assets/screenshots/m3-02-symbolicated-log-detail.png" alt="A SigNoz error log detail: the minified stack (shop.min.js:1:1042) alongside exception.stacktrace.symbolicated with readable frames like renderItems (src/cartlist.js:7:22)." width="100%">](assets/screenshots/m3-02-symbolicated-log-detail.png)
+
+`t.map is not a function` at `shop.min.js:1:1042` was a dead end ([before shot](assets/screenshots/m3-03-minified-log-before.png)). The same log now carries `exception.stacktrace.symbolicated` — `renderItems (src/cartlist.js:7:22)` — as queryable telemetry, the minified original preserved beside it. Evidence: [`live-symbolication-m3.md`](assets/live-symbolication-m3.md).
 
 ## Why GLASSPANE
 
