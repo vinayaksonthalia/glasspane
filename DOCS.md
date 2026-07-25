@@ -191,6 +191,31 @@ both expose `event, first-input, largest-contentful-paint, mark, measure, naviga
 paint, resource`; Chromium adds `element, layout-shift, longtask, long-animation-frame,
 visibility-state`. That single delta explains the whole CLS / long-task column.
 
+## Live demo symbolication
+
+Pressing **Break the cart** on the public demo throws a real `TypeError` inside minified
+code. The Live Telemetry drawer sends that raw stack to `/api/symbolicate` — a small Go
+function deployed alongside the page — and replaces the minified frame with the resolved
+one, `renderItems (src/cartlist.js:7:22)`.
+
+It is the same resolution code the service runs: `apps/demo-webshop/build.js` copies
+`stackparse.go` and `symbolicate.go` out of `services/symbolicator` at build time, so the
+two cannot drift. Only storage differs. The function carries **one** sourcemap — the demo
+shop's own, embedded at build time from the same build that produced the `shop.min.js` the
+page serves — and has **no upload path at all**: not a disabled endpoint, an absent one. A
+stack for any other service or release comes back unchanged with `"resolved": false`.
+
+Being same-origin, there is no CORS involved, and nothing to keep awake.
+
+The page never invents a frame. If the function does not answer, returns `resolved:false`,
+or is rate limited, the drawer says the frame stayed minified — which is the truth. The
+only frame it will ever display is one the symbolicator returned.
+
+Rate limiting is a per-instance token bucket (10/min, burst 20). Serverless instances are
+ephemeral and parallel, so a client spread across them gets a multiple of that budget and a
+cold start resets it: it blunts a runaway page, and is not a defence against a determined
+caller. The platform's own limits are what actually stand in front of it.
+
 ## The honest asterisks
 
 - CLS panels show No Data under headless demo traffic (no layout shifts happen) — real

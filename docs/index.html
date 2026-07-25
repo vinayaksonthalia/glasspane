@@ -1006,7 +1006,7 @@
     var panel = document.getElementById("gp-tp");
     if (!stream || !panel) return;
     /* Live symbolication target — baked in by build.js. "" = none wired. */
-    var SYM_URL = "";
+    var SYM_URL = "/api/symbolicate";
     var SYM_SVC = "meridian-web";
     var SYM_REL = "1.4.2";
     var toggle = document.getElementById("gp-tp-toggle");
@@ -1343,10 +1343,13 @@
       <p>This button throws a real <code>TypeError</code> inside minified code. The SDK catches it
          through <code>onerror</code> and the readout shows the resulting error log with its stack
          frame and severity.</p>
-      <p>The frame will read <code>shop.min.js</code>: this static page has no symbolicator running.
-         In the full project a Go symbolicator resolves that frame to
-         <code>renderItems (src/cartlist.js:7:22)</code> from an uploaded sourcemap and re-emits the
-         log with readable frames as queryable telemetry. That step is honestly missing here.</p>
+      <p>The raw frame reads <code>shop.min.js</code>. The drawer sends that stack to a running
+         GLASSPANE symbolicator, which maps it back through the build's sourcemap &mdash; watch the
+         note under the error row turn into <code>renderItems (src/cartlist.js:7:22)</code>.
+         <em>That resolution is live, not a caption.</em></p>
+      <p>The service is read-only: it holds this demo's own sourcemap and nothing else, and it
+         accepts no uploads. If it is unreachable the note says exactly that instead of showing a
+         frame nobody resolved.</p>
     </div>
     <div class="gp-tour-step" data-target="#dead-button" data-open="1" data-title="Rage-clicks, and where this goes"
          data-link="https://github.com/vinayaksonthalia/glasspane" data-link-text="Read the source on GitHub">

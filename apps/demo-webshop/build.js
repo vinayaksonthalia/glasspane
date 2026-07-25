@@ -56,13 +56,15 @@ await build({
  * A literal, not an env read, on purpose: docs/ is committed, and the build has
  * to be byte-identical whatever environment runs it. Empty string means "no
  * symbolicator wired" — the drawer keeps the honest note it has always shown.
- * Point it at a deployment (the public one is a read-only Hugging Face Space
- * serving this demo's own sourcemap) to turn the note into a resolved frame.
+ *
+ * The deployed value is a SAME-ORIGIN path, served by the function generated
+ * into docs/api/ below. Same origin means no CORS, no preflight, no second host
+ * to keep awake — the symbolicator is part of the page's own deployment.
  *
  * The service/release pair must match the SDK's init in public/index.html and
  * the map the symbolicator was given (npm run upload-sourcemaps).
  * ------------------------------------------------------------------------- */
-const SYMBOLICATOR_URL = "";
+const SYMBOLICATOR_URL = "/api/symbolicate";
 const SYMBOLICATOR_SERVICE = "meridian-web";
 const SYMBOLICATOR_RELEASE = "1.4.2";
 // single source of truth for the catalogue: the literal in server.js
@@ -1314,4 +1316,48 @@ await copyFile(
   resolve(repoRoot, "packages/browser/dist/glasspane.iife.js"),
   resolve(docsDir, "glasspane.iife.js"),
 );
+/* ---------------------------------------------------------------------------
+ * The symbolicator, as a same-origin serverless function (docs/api/).
+ *
+ * docs/ is the deployed unit, so the function that symbolicates for the page
+ * ships beside the page. Its resolution code is COPIED from the real service
+ * rather than reimplemented: the frames a visitor sees come from the same
+ * stackparse.go and symbolicate.go that services/symbolicator runs, and the
+ * only edit is the package clause. Drift is impossible by construction.
+ *
+ * The storage layer is not copied. The function defines its own read-only
+ * Store over one embedded map (see api/index.go), so the deployed code has no
+ * upload path at all — not a disabled one, an absent one.
+ * ------------------------------------------------------------------------- */
+const apiDir = resolve(docsDir, "api");
+const symDir = resolve(docsDir, "symbolicate");
+await mkdir(apiDir, { recursive: true });
+await mkdir(symDir, { recursive: true });
+
+// The shared code lives OUTSIDE api/: Vercel treats every .go file directly
+// under api/ as its own function entrypoint and rejects any that does not
+// export a handler.
+const SHARED_GO = ["stackparse.go", "symbolicate.go"];
+for (const file of SHARED_GO) {
+  const src = await readFile(resolve(repoRoot, "services/symbolicator", file), "utf8");
+  if (!/^package main$/m.test(src)) {
+    throw new Error(`docs/symbolicate: ${file} no longer declares 'package main' — update the copy step`);
+  }
+  await writeFile(
+    resolve(symDir, file),
+    `// COPIED from services/symbolicator/${file} by apps/demo-webshop/build.js.\n` +
+      "// Do not edit here — edit the service and rebuild.\n" +
+      src.replace(/^package main$/m, "package symbolicate"),
+  );
+}
+await copyFile(resolve(here, "symbolicate/store.go"), resolve(symDir, "store.go"));
+// The filename IS the route: api/symbolicate.go is served at /api/symbolicate.
+await copyFile(resolve(here, "api/symbolicate.go"), resolve(apiDir, "symbolicate.go"));
+// The embedded map must be the one this build just produced.
+await copyFile(resolve(here, "public/dist/shop.min.js.map"), resolve(symDir, "shop.min.js.map"));
+// go.mod/go.sum at the deployment root: Vercel's Go runtime builds api/ from here.
+await copyFile(resolve(here, "api/go.mod"), resolve(docsDir, "go.mod"));
+await copyFile(resolve(here, "api/go.sum"), resolve(docsDir, "go.sum"));
+
 console.log("  docs/ static export       index.html + shop.min.js(+.map) + glasspane.iife.js");
+console.log("  docs/api/ symbolicator    symbolicate.go + shared resolution code + embedded map");
