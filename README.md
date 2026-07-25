@@ -161,15 +161,32 @@ Click a product, then **Checkout** (a deliberate 2.5 s endpoint). Expected: the 
 
 ## Architecture
 
+One action in a browser becomes OpenTelemetry, batched to a collector, stored by SigNoz. The dotted branch is the symbolicator loop: an error leaves the browser with a minified stack and comes back readable.
+
+```mermaid
+flowchart TD
+  U["A real user<br/>click · route change · slow fetch · JS error"]
+
+  subgraph SDK["@glasspane/browser — 9.89 kB gzipped, hard gate ≤ 15 kB"]
+    V["Web Vitals<br/>LCP · INP · CLS · TTFB"]
+    S["Session &amp; route spans<br/>session.id · user.pseudo_id"]
+    F["fetch / XHR spans<br/>inject W3C traceparent"]
+    E["Errors<br/>onerror · unhandledrejection"]
+    R["Rage &amp; dead clicks"]
+  end
+
+  U --> SDK
+  SDK --> B["Batcher<br/>PII scrub · rate caps · sendBeacon on unload"]
+  B -->|"OTLP/HTTP :4318"| C["OTel collector"]
+  C --> SN["SigNoz / ClickHouse<br/>traces · logs · metrics"]
+
+  E -.->|"minified stack"| SY["Symbolicator (Go)"]
+  CI["CI — glasspane sourcemap upload"] --> MS[("Sourcemap store<br/>keyed service.name + service.version")]
+  MS --> SY
+  SY -.->|"readable frame — renderItems (src/cartlist.js:7:22)"| SN
 ```
- Browser ── @glasspane/browser (SDK) ──────► OTLP/HTTP :4318 ──► SigNoz/ClickHouse
-   │  vitals · sessions · traceparent-stitched fetch spans ·          ▲        │
-   │  errors · rage clicks · PII scrub · sendBeacon                   │        │ query_range v5
-   └── errors also counted as low-card metrics          symbolicated │        ▼
- CI ── glasspane sourcemap upload ──► Symbolicator (Go) ── logs ─────┘   Session Timeline
-                                        (store keyed service+version)        viewer
- Dashboards/alerts JSON ──► SigNoz Dashboards & Rules APIs
-```
+
+`traceparent` is why the browser span roots the backend trace rather than sitting beside it. Dashboards and alerts are importable JSON against SigNoz's own APIs, and the Session Timeline viewer reads a `session.id` back out through `query_range` v5.
 
 Full detail: [DOCS.md](./DOCS.md).
 
