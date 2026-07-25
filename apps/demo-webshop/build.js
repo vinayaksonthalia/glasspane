@@ -37,6 +37,13 @@ await build({
  *      visitor sees a storefront. Deliberately dark + indigo (the GLASSPANE
  *      brand) so it reads as GLASSPANE *framing* Meridian, never as part of
  *      Meridian's own brand. Locally, `npm start` serves the shop unchanged.
+ *   5. the LIVE TELEMETRY drawer: a visitor to Pages has no reason to open
+ *      DevTools, so the product's whole output used to be invisible. The drawer
+ *      taps the SDK's own console exporter (console.log is wrapped BEFORE the
+ *      SDK loads) and renders the exact OTLP batches it prints — same events,
+ *      same order, same attributes, on the page. It fabricates nothing.
+ *   6. flushIntervalMs: 900 for the static export only, so a visitor doesn't
+ *      wait out the 5 s default batch window between an action and its row.
  * ------------------------------------------------------------------------- */
 // single source of truth for the catalogue: the literal in server.js
 const productLiteral = (await readFile(resolve(here, "server.js"), "utf8")).match(
@@ -132,8 +139,8 @@ const GP_HERO_HTML = `  <!-- GLASSPANE hero band — static-export delta (GENERA
           </svg>
           <b>GLASSPANE</b>
         </a>
-        <p class="gp-lede"><b>The SDK is running on this page right now.</b> Open DevTools and watch
-          your clicks, page loads and Web Vitals become OpenTelemetry.<span class="gp-lede-more">
+        <p class="gp-lede"><b>The SDK is running on this page right now.</b> Your clicks, page loads
+          and Web Vitals become OpenTelemetry &mdash; watch them stream in the live panel.<span class="gp-lede-more">
           The storefront below is Meridian, a demo shop GLASSPANE is instrumenting for SigNoz.</span></p>
         <div class="gp-chips">
           <span>92 offline tests</span>
@@ -146,8 +153,9 @@ const GP_HERO_HTML = `  <!-- GLASSPANE hero band — static-export delta (GENERA
         <span class="lbl">the whole SDK &middot; gate &le; 15 KB</span>
       </div>
       <div class="gp-actions">
-        <a class="gp-btn" id="gp-hero-github" href="https://github.com/vinayaksonthalia/glasspane" target="_blank" rel="noopener">GitHub &rarr;</a>
-        <p class="gp-hint">Open DevTools to watch<span class="gp-keys"> &mdash; <kbd>F12</kbd> or <kbd>&#8997;&#8984;J</kbd></span></p>
+        <button class="gp-btn gp-live" id="gp-live" type="button"><span class="gp-tp-dot" aria-hidden="true"></span><span>Live telemetry &mdash; <b id="gp-live-n">0</b> events</span></button>
+        <a class="gp-btn ghost" id="gp-hero-github" href="https://github.com/vinayaksonthalia/glasspane" target="_blank" rel="noopener">GitHub &rarr;</a>
+        <p class="gp-hint">Also in your DevTools console<span class="gp-keys"> &mdash; <kbd>F12</kbd> or <kbd>&#8997;&#8984;J</kbd></span></p>
       </div>
     </div>
   </header>
@@ -162,6 +170,443 @@ const GP_HERO_HTML = `  <!-- GLASSPANE hero band — static-export delta (GENERA
         }
       });
     })();
+  </script>
+`;
+
+/* ---------------------------------------------------------------------------
+ * LIVE TELEMETRY drawer (static export only).
+ *
+ * Mechanism, and the only one that would be honest: the SDK's console exporter
+ * already prints every batch it would have POSTed to SigNoz —
+ *   console.log("[glasspane] /v1/traces (3 events)", <OTLP JSON>)
+ * — so the drawer wraps console.log BEFORE the SDK script tag and renders those
+ * very payloads. Nothing is simulated, nothing is re-derived from DOM events:
+ * every row is decoded out of the OTLP that the SDK produced, which is why the
+ * panel and the DevTools console always agree. The SDK is untouched.
+ *
+ * Brand tokens (research design system §1.1/§1.2): canvas #0A0B0D, surface
+ * #111214, hairline rgba(255,255,255,.08), text #EDEDEF/#9A9BA3/#6C6D75,
+ * accent indigo #5B8DEF, severity red #E5484D / amber #F5A623 / green #3DD68C.
+ * ------------------------------------------------------------------------- */
+const GP_PANEL_CSS = `
+    /* ---------- GLASSPANE live-telemetry drawer (static export only) ---------- */
+    .gp-tp { position: fixed; z-index: 65; right: 0; top: 0; bottom: 0; width: 396px;
+             background: #0A0B0D; color: #EDEDEF; display: flex; flex-direction: column;
+             border-left: 1px solid rgba(255,255,255,.10);
+             box-shadow: -18px 0 44px rgba(0,0,0,.30);
+             transform: translateX(102%); transition: transform .3s cubic-bezier(.4,0,.2,1); }
+    .gp-tp[data-open="1"] { transform: none; }
+    body.gp-tp-open { padding-right: 396px; }
+    .gp-tp-hd { padding: 14px 15px 12px; border-bottom: 1px solid rgba(255,255,255,.08);
+                display: flex; align-items: flex-start; gap: 10px; }
+    .gp-tp-hd h2 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em;
+                   display: flex; align-items: center; gap: 8px; color: #EDEDEF; }
+    .gp-tp-dot { width: 7px; height: 7px; border-radius: 50%; background: #3DD68C;
+                 box-shadow: 0 0 0 3px rgba(61,214,140,.16); flex: 0 0 auto; }
+    .gp-tp-hd p { margin: 5px 0 0; font-size: 11.5px; line-height: 1.45; color: #9A9BA3; }
+    .gp-tp-count { font-variant-numeric: tabular-nums; color: #9AC0FF; }
+    .gp-tp-x { margin-left: auto; flex: 0 0 auto; background: transparent; color: #9A9BA3;
+               border: 1px solid rgba(255,255,255,.14); border-radius: 6px; width: 26px;
+               height: 26px; font-size: 15px; line-height: 1; cursor: pointer; padding: 0; }
+    .gp-tp-x:hover { color: #EDEDEF; border-color: rgba(255,255,255,.3); }
+    /* guided loop */
+    .gp-tp-try { padding: 11px 15px 12px; background: #111214;
+                 border-bottom: 1px solid rgba(255,255,255,.08); }
+    .gp-tp-tryh { display: flex; width: 100%; align-items: center; justify-content: space-between;
+                  gap: 10px; margin: 0; padding: 0; background: transparent; border: 0;
+                  cursor: pointer; font-family: inherit; font-size: 10px; font-weight: 600;
+                  letter-spacing: .09em; text-transform: uppercase; color: #6C6D75; }
+    .gp-tp-tryh:hover { color: #9A9BA3; }
+    .gp-tp-tryh .gp-tp-tryn { letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+    .gp-tp-try.done .gp-tp-tryh .gp-tp-tryn { color: #3DD68C; }
+    .gp-tp-try ol[hidden] { display: none; }
+    .gp-tp-try ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+    .gp-tp-try li { display: flex; align-items: center; gap: 9px; font-size: 12px;
+                    line-height: 1.35; color: #9A9BA3; }
+    .gp-tp-try li b { font-weight: 600; color: inherit; }
+    .gp-tp-try .k { flex: 0 0 auto; width: 17px; height: 17px; border-radius: 50%;
+                    border: 1px solid rgba(255,255,255,.20); color: #6C6D75; font-size: 9.5px;
+                    display: inline-flex; align-items: center; justify-content: center;
+                    font-variant-numeric: tabular-nums; }
+    .gp-tp-try li.done { color: #EDEDEF; }
+    .gp-tp-try li.done .k { background: #3DD68C; border-color: #3DD68C; color: #0A0B0D;
+                            font-size: 11px; }
+    /* stream */
+    .gp-tp-stream { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden;
+                    overscroll-behavior: contain; }
+    .gp-tp-empty { padding: 18px 15px; font-size: 12px; line-height: 1.5; color: #6C6D75; }
+    .gp-tp-flush { padding: 5px 15px; font: 9.5px/1.4 ui-monospace, Menlo, monospace;
+                   letter-spacing: .07em; text-transform: uppercase; color: #6C6D75;
+                   background: rgba(91,141,239,.055);
+                   border-top: 1px solid rgba(255,255,255,.05);
+                   border-bottom: 1px solid rgba(255,255,255,.05); }
+    .gp-tp-row { padding: 8px 15px 9px; border-bottom: 1px solid rgba(255,255,255,.055); }
+    .gp-tp-l1 { display: flex; align-items: baseline; gap: 8px; }
+    .gp-tp-time { font: 10.5px/1.4 ui-monospace, Menlo, monospace; color: #6C6D75;
+                  font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+    .gp-tp-badge { flex: 0 0 auto; font-size: 9px; font-weight: 700; letter-spacing: .07em;
+                   text-transform: uppercase; padding: 2.5px 6px; border-radius: 4px;
+                   border: 1px solid currentColor; }
+    .gp-tp-name { font: 12.5px/1.4 ui-monospace, Menlo, monospace; color: #EDEDEF;
+                  min-width: 0; overflow-wrap: anywhere; }
+    .gp-tp-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 0; padding-left: 62px; }
+    .gp-tp-chips span { font: 10px/1.35 ui-monospace, Menlo, monospace; color: #9A9BA3;
+                        background: rgba(255,255,255,.055); border-radius: 4px;
+                        padding: 2.5px 5px; overflow-wrap: anywhere; }
+    .gp-tp-chips span.warn { color: #F5A623; background: rgba(245,166,35,.10); }
+    .gp-tp-chips span.bad { color: #E5484D; background: rgba(229,72,77,.12); }
+    .gp-tp-chips span.good { color: #3DD68C; background: rgba(61,214,140,.10); }
+    .gp-tp-note { margin: 6px 0 0 62px; font-size: 10.5px; line-height: 1.45; color: #9A9BA3;
+                  border-left: 2px solid rgba(229,72,77,.5); padding-left: 8px; }
+    .gp-tp-c-span { color: #5B8DEF; } .gp-tp-c-http { color: #56B4E9; }
+    .gp-tp-c-event { color: #3DD68C; } .gp-tp-c-error { color: #E5484D; }
+    .gp-tp-c-vital { color: #F5A623; } .gp-tp-c-metric { color: #9A9BA3; }
+    /* footer + toggle */
+    .gp-tp-ft { padding: 9px 15px 11px; border-top: 1px solid rgba(255,255,255,.08);
+                font-size: 10.5px; line-height: 1.5; color: #6C6D75; background: #111214; }
+    .gp-tp-ft b { color: #9A9BA3; font-weight: 600; }
+    .gp-tp-toggle { position: fixed; z-index: 66; right: 18px; bottom: 18px;
+                    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+                    background: #111214; color: #EDEDEF; font-size: 13px; font-weight: 600;
+                    font-family: inherit; border: 1px solid rgba(255,255,255,.16);
+                    border-radius: 999px; padding: 10px 16px;
+                    box-shadow: 0 8px 24px rgba(0,0,0,.32); }
+    .gp-tp-toggle:hover { border-color: rgba(255,255,255,.32); }
+    .gp-tp-toggle .n { color: #9AC0FF; font-variant-numeric: tabular-nums; }
+    body.gp-tp-open .gp-tp-toggle { display: none; }
+    .gp-tp-toggle.pulse .gp-tp-dot { animation: gp-tp-pulse 1.4s ease-in-out 3; }
+    @keyframes gp-tp-pulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(61,214,140,.16); }
+                             50% { box-shadow: 0 0 0 7px rgba(61,214,140,.05); } }
+    .gp-tp :focus-visible, .gp-tp-toggle:focus-visible { outline: 2px solid #9AC0FF;
+                                                         outline-offset: 2px; }
+    /* hero counter button */
+    .gp-live { display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+               font-family: inherit; }
+    /* phones + narrow: bottom sheet, and the page keeps room to scroll under it */
+    @media (max-width: 980px) {
+      /* a sheet, not a takeover: it keeps just over half the phone screen for the shop
+         itself, because the guided loop needs the cart buttons reachable */
+      .gp-tp { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 46vh;
+               max-height: 420px; border-left: none; border-radius: 14px 14px 0 0;
+               border-top: 1px solid rgba(255,255,255,.14);
+               box-shadow: 0 -16px 44px rgba(0,0,0,.34); transform: translateY(103%); }
+      body.gp-tp-open { padding-right: 0; padding-bottom: 48vh; }
+      .gp-tp-toggle { left: 12px; right: 12px; bottom: 12px; justify-content: center; }
+      .gp-tp-chips, .gp-tp-note { padding-left: 0; margin-left: 0; }
+      /* every pixel the chrome gives back is a pixel of stream */
+      .gp-tp-hd { padding: 11px 14px 9px; }
+      .gp-tp-try { padding: 9px 14px 10px; }
+      .gp-tp-try ol { gap: 4px; margin-top: 6px; }
+      .gp-tp-try li { font-size: 11.5px; }
+      .gp-tp-ft { padding: 8px 14px 10px; font-size: 10px; }
+    }
+`;
+
+const GP_PANEL_HTML = `  <!-- GLASSPANE live-telemetry drawer — static-export delta (GENERATED by
+       apps/demo-webshop/build.js). Rows are decoded from the SDK's own console-exporter
+       batches; the page never invents an event. -->
+  <button class="gp-tp-toggle" id="gp-tp-toggle" aria-controls="gp-tp" aria-expanded="false">
+    <span class="gp-tp-dot" aria-hidden="true"></span><span>Live telemetry &mdash; <span class="n" id="gp-tp-toggle-n">0</span> events</span>
+  </button>
+  <aside class="gp-tp" id="gp-tp" data-open="0" aria-label="Live telemetry from the GLASSPANE SDK">
+    <div class="gp-tp-hd">
+      <div>
+        <h2><span class="gp-tp-dot" aria-hidden="true"></span>Live telemetry</h2>
+        <p>The SDK's own OpenTelemetry batches &mdash;
+           <span class="gp-tp-count" id="gp-tp-count">0</span> events this session.</p>
+      </div>
+      <button class="gp-tp-x" id="gp-tp-close" aria-label="Close the live telemetry panel">&times;</button>
+    </div>
+    <div class="gp-tp-try">
+      <button class="gp-tp-tryh" id="gp-tp-tryh" aria-expanded="true" aria-controls="gp-tp-steps">
+        <span>Try this &mdash; 30 seconds</span><span class="gp-tp-tryn" id="gp-tp-tryn">0/4</span>
+      </button>
+      <ol id="gp-tp-steps">
+        <li data-step="cart"><span class="k" aria-hidden="true">1</span><span>Add anything to the cart</span></li>
+        <li data-step="checkout"><span class="k" aria-hidden="true">2</span><span>Press <b>Checkout</b> (a slow 2.5&nbsp;s call)</span></li>
+        <li data-step="error"><span class="k" aria-hidden="true">3</span><span>Press <b>Break the cart</b></span></li>
+        <li data-step="rage"><span class="k" aria-hidden="true">4</span><span>Rage-click <b>Track my order</b> 4&times; fast</span></li>
+      </ol>
+    </div>
+    <div class="gp-tp-stream" id="gp-tp-stream" tabindex="0" role="log" aria-live="polite" aria-label="Telemetry event stream">
+      <p class="gp-tp-empty" id="gp-tp-empty">Waiting for the first batch. The SDK buffers events and
+         flushes on a timer, so rows arrive in batches &mdash; exactly as they would be POSTed to SigNoz.</p>
+    </div>
+    <p class="gp-tp-ft"><b>Nothing here is staged.</b> Every row is decoded from the OTLP payload the
+       SDK prints to the console &mdash; open DevTools to see the same batches, byte for byte.
+       With <span style="font-family:ui-monospace,Menlo,monospace">endpoint</span> set, these go to
+       SigNoz instead.</p>
+  </aside>
+`;
+
+/* Installed BEFORE the SDK: wrap console.log, capture only the SDK's own exporter
+   lines, keep the original console behaviour intact. */
+const GP_PANEL_TAP = `  <!-- GLASSPANE panel tap — GENERATED by apps/demo-webshop/build.js. Wraps console.log
+       before the SDK loads so the drawer can render the exporter's real OTLP batches. -->
+  <script>
+  (function () {
+    var pending = [];
+    var stream = { pending: pending, sink: null };
+    window.__gpStream = stream;
+    var orig = console.log;
+    console.log = function () {
+      try {
+        var head = arguments[0];
+        if (typeof head === "string" && arguments.length > 1) {
+          var m = head.match(/^\\[glasspane\\] (beacon )?(\\/v1\\/[a-z]+) \\((\\d+) events?\\)$/);
+          if (m) {
+            var batch = { path: m[2], beacon: !!m[1], count: Number(m[3]), body: arguments[1] };
+            if (stream.sink) stream.sink(batch); else pending.push(batch);
+          }
+        }
+      } catch (e) { /* a demo panel must never break the page */ }
+      return orig.apply(console, arguments);
+    };
+  })();
+  </script>
+`;
+
+const GP_PANEL_JS = `  <script>
+  /* GLASSPANE live-telemetry drawer — GENERATED by apps/demo-webshop/build.js.
+     Decodes the SDK's OTLP batches (traces / logs / metrics) into rows. */
+  (function () {
+    var stream = window.__gpStream;
+    var panel = document.getElementById("gp-tp");
+    if (!stream || !panel) return;
+    var toggle = document.getElementById("gp-tp-toggle");
+    var closeBtn = document.getElementById("gp-tp-close");
+    var list = document.getElementById("gp-tp-stream");
+    var empty = document.getElementById("gp-tp-empty");
+    var countEl = document.getElementById("gp-tp-count");
+    var toggleN = document.getElementById("gp-tp-toggle-n");
+    var heroN = document.getElementById("gp-live-n");
+    var heroBtn = document.getElementById("gp-live");
+    var stepEls = {};
+    [].forEach.call(document.querySelectorAll("#gp-tp-steps li"), function (li) {
+      stepEls[li.getAttribute("data-step")] = li;
+    });
+    var steps = document.getElementById("gp-tp-steps");
+    var tryBox = steps.parentNode;
+    var tryHd = document.getElementById("gp-tp-tryh");
+    var tryN = document.getElementById("gp-tp-tryn");
+    function setTry(on) {
+      steps.hidden = !on;
+      tryHd.setAttribute("aria-expanded", on ? "true" : "false");
+    }
+    tryHd.addEventListener("click", function () { setTry(steps.hidden); });
+
+    var MAX_ROWS = 240;
+    var total = 0, opened = false, userClosed = false;
+
+    function setOpen(on) {
+      panel.setAttribute("data-open", on ? "1" : "0");
+      document.body.classList.toggle("gp-tp-open", on);
+      toggle.setAttribute("aria-expanded", on ? "true" : "false");
+      opened = on;
+      if (on) { toggle.classList.remove("pulse"); list.scrollTop = list.scrollHeight; }
+    }
+    toggle.addEventListener("click", function () { setOpen(true); });
+    if (heroBtn) heroBtn.addEventListener("click", function () {
+      setOpen(true);
+      if (panel.scrollIntoView && window.innerWidth <= 980) panel.scrollIntoView({ block: "nearest" });
+    });
+    closeBtn.addEventListener("click", function () { userClosed = true; setOpen(false); toggle.focus(); });
+    // capture phase on purpose: the shop's own Escape handler bubbles, so listening
+    // first is the only way to see whether its dialog is still open — otherwise one
+    // Escape closes the dialog AND this panel.
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Escape" || !opened) return;
+      var modal = document.getElementById("order-modal");
+      if (modal && !modal.hidden) return; // the shop's dialog owns Escape first
+      userClosed = true; setOpen(false); toggle.focus();
+    }, true);
+
+    /* ---- OTLP decoding (mirrors packages/browser/src/otlp.ts encoders) ---- */
+    function attrs(list) {
+      var out = {};
+      (list || []).forEach(function (kv) {
+        var v = kv.value || {};
+        out[kv.key] = v.stringValue !== undefined ? v.stringValue
+          : v.boolValue !== undefined ? v.boolValue
+          : v.intValue !== undefined ? Number(v.intValue)
+          : v.doubleValue;
+      });
+      return out;
+    }
+    function toMs(nano) { return nano ? Math.round(Number(nano) / 1e6) : Date.now(); }
+    function clock(t) {
+      var d = new Date(t), p = function (n, w) { return String(n).padStart(w, "0"); };
+      return p(d.getHours(), 2) + ":" + p(d.getMinutes(), 2) + ":" + p(d.getSeconds(), 2)
+             + "." + p(d.getMilliseconds(), 3);
+    }
+    function cut(s, n) { s = String(s == null ? "" : s); return s.length > n ? s.slice(0, n) + "\\u2026" : s; }
+    function num(v) { return Math.round(Number(v) * 100) / 100; }
+    function path(u) { try { return new URL(u, location.href).pathname; } catch (e) { return u; } }
+
+    function spanRows(body, rows) {
+      (body.resourceSpans || []).forEach(function (rs) {
+        (rs.scopeSpans || []).forEach(function (ss) {
+          (ss.spans || []).forEach(function (sp) {
+            var a = attrs(sp.attributes), chips = [], note = "", kind = "span";
+            var dur = Math.max(0, toMs(sp.endTimeUnixNano) - toMs(sp.startTimeUnixNano));
+            if (a["event.custom"]) kind = "event";
+            if (/^HTTP /.test(sp.name)) {
+              kind = "http";
+              chips.push({ t: "traceparent 00-" + cut(sp.traceId, 10) + "-" + cut(sp.spanId, 8) + "-01" });
+              if (a["url.full"]) chips.push({ t: path(a["url.full"]) });
+              if (a["http.response.status_code"]) {
+                chips.push({ t: "status " + a["http.response.status_code"],
+                             c: Number(a["http.response.status_code"]) >= 400 ? "bad" : "good" });
+              }
+            }
+            if (a["interaction.rage_click"]) { chips.push({ t: "rage_click", c: "warn" }); }
+            if (a["interaction.dead_click"]) { chips.push({ t: "dead_click", c: "warn" }); }
+            if (a["interaction.target"]) chips.push({ t: "target " + cut(a["interaction.target"], 26) });
+            if (a["interaction.request_count"] !== undefined) {
+              chips.push({ t: "requests " + a["interaction.request_count"] });
+            }
+            if (a["page.load.dom_interactive_ms"] !== undefined) {
+              chips.push({ t: "dom_interactive " + a["page.load.dom_interactive_ms"] + "ms" });
+            }
+            ["cart.item", "order.id", "order.total", "filter.category", "promo.valid",
+             "search.results", "newsletter.valid"].forEach(function (k) {
+              if (a[k] !== undefined) chips.push({ t: k + " " + cut(a[k], 22) });
+            });
+            if (dur) chips.unshift({ t: dur + "ms" });
+            chips.push({ t: "trace " + cut(sp.traceId, 10) });
+            if (a["session.id"]) chips.push({ t: "session " + cut(a["session.id"], 8) });
+            if (sp.status && sp.status.code === 2) chips.push({ t: "status ERROR", c: "bad" });
+            rows.push({ t: toMs(sp.startTimeUnixNano), kind: kind, badge: kind === "event" ? "event" : "span",
+                        name: sp.name, chips: chips, note: note, a: a });
+          });
+        });
+      });
+    }
+
+    function logRows(body, rows) {
+      (body.resourceLogs || []).forEach(function (rl) {
+        (rl.scopeLogs || []).forEach(function (sl) {
+          (sl.logRecords || []).forEach(function (lr) {
+            var a = attrs(lr.attributes), chips = [], note = "";
+            var msg = String((lr.body && lr.body.stringValue) || "").replace(/^Uncaught\\s+/, "");
+            var type = String(a["exception.type"] || "");
+            if (type && msg.indexOf(type) === 0) type = ""; // "TypeError: TypeError: …"
+            var stack = String(a["exception.stacktrace"] || "");
+            var frame = stack.split("\\n")[1] || stack.split("\\n")[0] || "";
+            if (frame) chips.push({ t: cut(frame.trim(), 46) });
+            if (a["page.route"]) chips.push({ t: "route " + a["page.route"] });
+            if (a["session.id"]) chips.push({ t: "session " + cut(a["session.id"], 8) });
+            if (/\\.min\\.js/.test(stack) || /\\.min\\.js/.test(String(a["code.filepath"] || ""))) {
+              note = "Minified frame \\u2014 this static page has no symbolicator running. " +
+                     "The GLASSPANE symbolicator resolves it to renderItems (src/cartlist.js:7:22) " +
+                     "from the uploaded sourcemap; see the repo.";
+            }
+            rows.push({ t: toMs(lr.timeUnixNano), kind: "error",
+                        badge: (lr.severityText || "log").toLowerCase(),
+                        name: (type ? type + ": " : "") + msg,
+                        chips: chips, note: note, a: a });
+          });
+        });
+      });
+    }
+
+    function metricRows(body, rows) {
+      (body.resourceMetrics || []).forEach(function (rm) {
+        (rm.scopeMetrics || []).forEach(function (sm) {
+          (sm.metrics || []).forEach(function (mt) {
+            var vital = mt.name.indexOf("browser.web_vitals.") === 0;
+            var pts = (mt.histogram && mt.histogram.dataPoints)
+                   || (mt.sum && mt.sum.dataPoints) || [];
+            pts.forEach(function (p) {
+              var a = attrs(p.attributes), chips = [];
+              var value = p.sum !== undefined ? p.sum : p.asDouble;
+              var rating = a["web_vital.rating"];
+              chips.push({ t: num(value) + (mt.unit === "ms" ? "ms" : ""),
+                           c: vital ? (rating === "good" ? "good" : rating === "poor" ? "bad" : "warn") : "" });
+              if (rating) chips.push({ t: rating,
+                                       c: rating === "good" ? "good" : rating === "poor" ? "bad" : "warn" });
+              if (a["device.type"]) chips.push({ t: a["device.type"] });
+              if (a["page.route"]) chips.push({ t: "route " + a["page.route"] });
+              rows.push({ t: toMs(p.timeUnixNano), kind: vital ? "vital" : "metric",
+                          badge: vital ? "vital" : "metric",
+                          name: vital ? mt.name.split(".").pop().toUpperCase() : mt.name,
+                          chips: chips, note: "", a: a });
+            });
+          });
+        });
+      });
+    }
+
+    /* ---- rendering ---- */
+    function el(tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    }
+    function render(row) {
+      var wrap = el("div", "gp-tp-row");
+      var l1 = el("div", "gp-tp-l1");
+      l1.appendChild(el("span", "gp-tp-time", clock(row.t)));
+      l1.appendChild(el("span", "gp-tp-badge gp-tp-c-" + row.kind, row.badge));
+      l1.appendChild(el("span", "gp-tp-name", row.name));
+      wrap.appendChild(l1);
+      if (row.chips.length) {
+        var cs = el("div", "gp-tp-chips");
+        row.chips.forEach(function (c) { cs.appendChild(el("span", c.c || "", c.t)); });
+        wrap.appendChild(cs);
+      }
+      if (row.note) wrap.appendChild(el("p", "gp-tp-note", row.note));
+      return wrap;
+    }
+    function markSteps(row) {
+      var done = null;
+      if (row.name === "cart.add") done = "cart";
+      else if (row.name === "HTTP POST" || row.name === "checkout.complete") done = "checkout";
+      else if (row.kind === "error") done = "error";
+      else if (row.a && row.a["interaction.rage_click"]) done = "rage";
+      if (!done || !stepEls[done] || stepEls[done].classList.contains("done")) return;
+      stepEls[done].classList.add("done");
+      var n = document.querySelectorAll("#gp-tp-steps li.done").length;
+      tryN.textContent = n + "/4";
+      if (n === 4) {
+        tryBox.classList.add("done");
+        // the loop is finished — hand the height back to the stream
+        setTimeout(function () { setTry(false); }, 1200);
+      }
+    }
+    function trim() {
+      while (list.children.length > MAX_ROWS) list.removeChild(list.firstChild);
+    }
+
+    function onBatch(batch) {
+      var rows = [];
+      try {
+        if (batch.path === "/v1/traces") spanRows(batch.body, rows);
+        else if (batch.path === "/v1/logs") logRows(batch.body, rows);
+        else if (batch.path === "/v1/metrics") metricRows(batch.body, rows);
+      } catch (e) { return; }
+      if (!rows.length) return;
+      if (empty && empty.parentNode) { empty.parentNode.removeChild(empty); empty = null; }
+      rows.sort(function (x, y) { return x.t - y.t; });
+      var near = list.scrollHeight - list.scrollTop - list.clientHeight < 90;
+      list.appendChild(el("div", "gp-tp-flush",
+        (batch.beacon ? "beacon " : "flush ") + batch.path + " \\u00b7 " +
+        batch.count + (batch.count === 1 ? " event" : " events")));
+      rows.forEach(function (r) { list.appendChild(render(r)); markSteps(r); });
+      trim();
+      total += rows.length;
+      countEl.textContent = total;
+      toggleN.textContent = total;
+      if (heroN) heroN.textContent = total;
+      if (near || !opened) list.scrollTop = list.scrollHeight;
+      if (!opened && !userClosed) setOpen(true);       // first events open the drawer
+      else if (!opened) toggle.classList.add("pulse"); // reopened by choice, so just pulse
+    }
+
+    stream.sink = onBatch;
+    stream.pending.splice(0).forEach(onBatch);
+  })();
   </script>
 `;
 
@@ -191,7 +636,7 @@ const FAMILY_BAR_HTML = `  <div class="family">
       <a class="fam fam-telelens" href="https://vinayaksonthalia.github.io/telelens/">TELELENS</a>
     </p>
     <p class="fam-tag">Three tools for self-hosted SigNoz — investigate the incident, watch the real browser, price the waste.</p>
-    <p class="fam-note">Static export — open DevTools to watch telemetry; checkout is simulated (no backend on Pages).</p>
+    <p class="fam-note">Static export — the Live telemetry panel streams the SDK's real events; checkout is simulated (no backend on Pages).</p>
   </div>
 `;
 
@@ -245,7 +690,7 @@ html = html.replace(
 must("    /* ---------- responsive ---------- */");
 html = html.replace(
   "    /* ---------- responsive ---------- */",
-  FAMILY_BAR_CSS + GP_HERO_CSS + "\n    /* ---------- responsive ---------- */",
+  FAMILY_BAR_CSS + GP_HERO_CSS + GP_PANEL_CSS + "\n    /* ---------- responsive ---------- */",
 );
 must('  <a class="skip" href="#products-anchor">Skip to the collection</a>\n');
 html = html.replace(
@@ -259,24 +704,45 @@ html = html.replace("  </footer>\n", "  </footer>\n" + FAMILY_BAR_HTML);
 must("      events. Every click you make is real telemetry.");
 html = html.replace(
   "      events. Every click you make is real telemetry.",
-  "      events. Every click you make is real telemetry — <b>open your browser's DevTools console</b>\n" +
-    "      to watch each interaction become an OpenTelemetry span.\n" +
+  "      events. Every click you make is real telemetry — watch it arrive in the\n" +
+    "      <b>Live telemetry</b> panel (bottom right), or open your DevTools console for the\n" +
+    "      identical batches.\n" +
     "      <br /><b>Static export note:</b> this page runs with no backend, so <b>Checkout</b> plays a\n" +
     "      clearly-labelled <em>simulated</em> 2.5 s flow (the console logs the interception); everything\n" +
     "      else — the SDK, break-the-cart, rage-clicks, filters, promo codes — is the real thing.",
 );
 
-// 3. fetch shim before the SDK, and relative asset paths
+// 3. fetch shim + console-exporter tap before the SDK, and relative asset paths
 must('  <script src="/glasspane.iife.js"></script>');
-html = html.replace('  <script src="/glasspane.iife.js"></script>', SHIM + '  <script src="glasspane.iife.js"></script>');
+html = html.replace(
+  '  <script src="/glasspane.iife.js"></script>',
+  SHIM + GP_PANEL_TAP + '  <script src="glasspane.iife.js"></script>',
+);
 must('  <script src="/dist/shop.min.js"></script>');
 html = html.replace('  <script src="/dist/shop.min.js"></script>', '  <script src="shop.min.js"></script>');
+
+// 3b. the drawer itself, after the shop bundle so the DOM it reads already exists
+must("  <script src=\"shop.min.js\"></script>\n</body>");
+html = html.replace(
+  "  <script src=\"shop.min.js\"></script>\n</body>",
+  "  <script src=\"shop.min.js\"></script>\n" + GP_PANEL_HTML + GP_PANEL_JS + "</body>",
+);
+
+// 3c. shorter batch window: the default 5 s is right for production and wrong for a
+// visitor watching a panel. Still a real SDK batch — just flushed sooner.
+must('      app: "meridian-web",');
+html = html.replace(
+  '      app: "meridian-web",',
+  '      app: "meridian-web",\n' +
+    "      // static-export delta: the live panel would otherwise sit idle for the 5 s default\n" +
+    "      flushIntervalMs: 900,",
+);
 
 // 4. the mode badge has no ?otlp=1 story on Pages
 must('      : "telemetry → console (add ?otlp=1 for SigNoz)";');
 html = html.replace(
   '      : "telemetry → console (add ?otlp=1 for SigNoz)";',
-  '      : "telemetry → console · open DevTools to watch";',
+  '      : "telemetry → console · streaming in the live panel";',
 );
 
 await mkdir(docsDir, { recursive: true });
