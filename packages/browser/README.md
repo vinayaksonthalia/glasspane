@@ -92,7 +92,7 @@ splitting deployment into two inits if needed.
 
 ```bash
 npm run build       # tsup: ESM + minified IIFE
-npm test            # vitest + happy-dom, 79 tests, offline
+npm test            # vitest + happy-dom, 83 tests, offline
 npm run size        # size-limit gate (fails > 15 KB gz)
 ```
 
