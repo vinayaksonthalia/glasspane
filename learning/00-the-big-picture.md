@@ -42,7 +42,7 @@ Three reasons, in order:
 
 2. **The hero beats are visceral and impossible to fake.** Two moments: *the stitched trace* — one `trace_id` that starts at a user's finger (`user.click`) and ends in a 2.5-second backend `SELECT`, all in one SigNoz waterfall; and *the symbolication flip* — a useless `t.map is not a function` becoming `renderItems (src/cartlist.js:7:22)` right in SigNoz. You can *see* both in one screen. (More in [01-how-it-works.md](01-how-it-works.md).)
 
-3. **It let us go deeper into SigNoz than the showcase cards themselves.** Because our data is just clean OpenTelemetry, we could put frontend spans into SigNoz's *own* advanced surfaces — trace funnels, NOT-EXISTS queries (a "broken-stitch detector"), `hasAll` feature-flag debugging, release correlation. Faro doesn't stitch sessions into OTel backend traces; Sentry isn't OTel-native. GLASSPANE is standards-pure *and* deeper into SigNoz's query surface than the rubric asked for.
+3. **It let us go deep into SigNoz's own surfaces.** Because our data is just clean OpenTelemetry, we could put frontend spans into SigNoz's *own* advanced surfaces — trace funnels, NOT-EXISTS queries (a "broken-stitch detector"), `hasAll` feature-flag debugging, release correlation. Faro doesn't stitch sessions into OTel backend traces; Sentry isn't OTel-native. GLASSPANE is standards-pure *and* deep into SigNoz's query surface.
 
 ![One trace, the whole story: a browser click, the fetch carrying a traceparent header, and the backend work joined as a single trace instead of two disconnected halves.](../assets/illustrations/01-one-trace-whole-story.png)
 
