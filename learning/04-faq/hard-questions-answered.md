@@ -16,7 +16,7 @@ No, and the difference is specific. Those are all real RUM products — but: **F
 
 ## Prove the stitch is real and not two separate traces.
 
-An independent auditor reproduced it without trusting our screenshots: their own checkout click produced ONE trace (`12a0b1b9b356c9cb913edb3de9e1cd4f`) — `user.click` (root, meridian-web) → `HTTP POST` → `POST /api/checkout` (meridian-api) → `checkout.process` 2.5 s. Two services, four spans, one trace ID. The demo shop even reads back "trace stitched: true" on every checkout, so it proves its own claim on each click. Getting the browser span to *root* the backend trace requires correct W3C `traceparent` propagation + an instrumented backend + collector CORS — a team that tries it Saturday night demos two disconnected traces. (Evidence: `assets/live-e2e-m2-stitched-trace.md` + the waterfall screenshot.)
+An independent auditor reproduced it without trusting our screenshots: their own checkout click produced ONE trace (`12a0b1b9b356c9cb913edb3de9e1cd4f`) — `user.click` (root, meridian-web) → `HTTP POST` → `POST /api/checkout` (meridian-api) → `checkout.process` 2.5 s. Two services, four spans, one trace ID. The demo shop even reads back "trace stitched: true" on every checkout, so it proves its own claim on each click. Getting the browser span to *root* the backend trace requires correct W3C `traceparent` propagation + an instrumented backend + collector CORS — get any one of the three wrong and you get two disconnected traces. (Evidence: `assets/live-e2e-m2-stitched-trace.md` + the waterfall screenshot.)
 
 ---
 
@@ -60,13 +60,13 @@ Yes — and fixed it, with revert steps, headed upstream. Every p75 Web Vitals p
 
 ## A sibling project found a bug in *yours*? Isn't that embarrassing?
 
-It's the opposite — it's the ecosystem story. TELELENS (the cost-profiler track) scanned the same live SigNoz and flagged our metrics as a label bomb (its finding F-024): our spec allowed `session.id` on *counters*, so `browser.sessions.count` minted one new time series per visitor — 37 and climbing. Our cardinality guard was tested, documented, and *wrong by specification* (a carve-out we'd left in the principle). We deleted the carve-out; uniqueness now comes from `count_distinct(session.id)` over spans, with a regression test. Two lessons: a carve-out in a principle is a bug waiting for scale, and **cross-project telemetry review works** — a tool built to find *other people's* waste found ours, reproducibly.
+It's the opposite — it's the ecosystem story. TELELENS (the sibling cost profiler) scanned the same live SigNoz and flagged our metrics as a label bomb (its finding F-024): our spec allowed `session.id` on *counters*, so `browser.sessions.count` minted one new time series per visitor — 37 and climbing. Our cardinality guard was tested, documented, and *wrong by specification* (a carve-out we'd left in the principle). We deleted the carve-out; uniqueness now comes from `count_distinct(session.id)` over spans, with a regression test. Two lessons: a carve-out in a principle is a bug waiting for scale, and **cross-project telemetry review works** — a tool built to find *other people's* waste found ours, reproducibly.
 
 ---
 
-## How is this "Best Use of SigNoz" if the category exists elsewhere?
+## Why call this deep SigNoz integration if the RUM category exists elsewhere?
 
-Because we didn't just *read* one API — we fed a brand-new signal category into *every* SigNoz surface (ingestion, traces, logs, metrics, dashboards, alerts, query_range) *and* into its most advanced ones (funnels, NOT EXISTS, `hasAll`, release group-by) that even the showcase rubric cards say almost no tool can do. And the cross-project moment — GLASSPANE's alert firing a webhook that a sibling agent, ARGUS, autonomously investigates — is a use of the whole SigNoz ecosystem a single tool can't tell alone.
+Because we didn't just *read* one API — we fed a brand-new signal category into *every* SigNoz surface (ingestion, traces, logs, metrics, dashboards, alerts, query_range) *and* into its most advanced ones (funnels, NOT EXISTS, `hasAll`, release group-by) that almost no observability tool can do. And the cross-project moment — GLASSPANE's alert firing a webhook that a sibling agent, ARGUS, autonomously investigates — is a use of the whole SigNoz ecosystem a single tool can't tell alone.
 
 ---
 

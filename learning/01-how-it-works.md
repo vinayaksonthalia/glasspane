@@ -61,7 +61,7 @@ user.click               svc=meridian-web   (ROOT)
     └ checkout.process   svc=meridian-api   (2.50 s)
 ```
 
-**One trace ID, four spans, two services** — starting at a user's finger and ending in the slow backend span. SigNoz has never seen above the load balancer before; this is the whole point of GLASSPANE in a single waterfall. The demo shop even proves it to itself: the Checkout button reads back "trace stitched: true" when the header made the round trip. Getting the browser span to *root* the backend trace (not two disjoint traces) requires correct W3C propagation + an instrumented backend + collector CORS — which is exactly why it's hard for anyone to fake by Saturday night.
+**One trace ID, four spans, two services** — starting at a user's finger and ending in the slow backend span. SigNoz has never seen above the load balancer before; this is the whole point of GLASSPANE in a single waterfall. The demo shop even proves it to itself: the Checkout button reads back "trace stitched: true" when the header made the round trip. Getting the browser span to *root* the backend trace (not two disjoint traces) requires correct W3C propagation + an instrumented backend + collector CORS — which is exactly why it is hard to fake with a screenshot.
 
 ---
 

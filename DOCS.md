@@ -55,8 +55,7 @@ cors:
 ```
 then restart the collector container. In this repo's dev deployment the file is
 `signoz/pours/deployment/ingester/ingester.yaml` and the restart is
-`docker compose restart ingester` (already done on this machine; revert = delete the
-cors block). **If you skip this, the SDK now warns once in the page console when its
+`docker compose restart ingester` (revert = delete the cors block). **If you skip this, the SDK now warns once in the page console when its
 batches are dropped** — that warning is your thread to pull:
 
 ```
@@ -151,7 +150,7 @@ or bundle `packages/browser/dist/index.js` + `Glasspane.init({...})`
 (`npm i @glasspane/browser` arrives once the packages are published).
 Options: packages/browser/README.md.
 Defaults you don't have to think about: PII scrubbing ON (no input values, ever), DNT
-honored, 1000 events/min cap, sendBeacon on unload, session ids never on histograms.
+honored, 1000 events/min cap, sendBeacon on unload, session ids never on metric labels.
 
 ## Browser support matrix
 
@@ -222,7 +221,7 @@ caller. The platform's own limits are what actually stand in front of it.
   browsers populate them.
 - The funnel correlates steps within one (stitched) trace; cross-page funnels are roadmap.
 - Cross-browser verified on Chromium, Firefox, and WebKit (Safari engine) — see the
-  Browser support matrix below. The only real gaps are CLS + long-task attribution
+  Browser support matrix above. The only real gaps are CLS + long-task attribution
   (Chromium-only PerformanceObserver entry types; the SDK degrades gracefully).
 - Sourcemap matching is by (service, release); debug-ID injection is designed, not built.
 - Two deployment fixes were needed on this SigNoz pour (documented in

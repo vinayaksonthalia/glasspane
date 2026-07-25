@@ -27,4 +27,4 @@ card renders the symbolicated stack (green) and every fetch deep-links to
 severity-dotted rail — Sentry-breadcrumbs pattern). Vanilla JS single file, not React
 (deliberate: zero build, the cross-trace assembly is the point). Session-scoped Web
 Vitals are intentionally absent — vitals are histograms and session ids never go on
-histograms (NFR-4).
+metric labels (NFR-4).

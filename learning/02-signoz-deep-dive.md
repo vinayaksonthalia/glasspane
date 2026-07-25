@@ -12,7 +12,7 @@ SigNoz is like a huge, powerful kitchen someone else built. To cook our new dish
 
 ## The surfaces GLASSPANE uses
 
-Browser data touches *every* SigNoz surface, which is a big part of the "Best Use of SigNoz" story:
+Browser data touches *every* SigNoz surface, which is a big part of the integration story:
 
 | Surface | What GLASSPANE does | API |
 |---|---|---|
@@ -104,7 +104,7 @@ Not everything was a wall. Because our data is clean OpenTelemetry, we could pus
 - **`hasAll`-style array queries** for feature-flag debugging — `feature_flags CONTAINS 'new-checkout' AND CONTAINS 'express-pay'` isolates "errors only when both flags are on."
 - **Group-by release** for Sentry-style "this error started in v1.4.3" correlation.
 
-Lesson: **the deepest "Best Use of SigNoz" move isn't reading one API — it's feeding a new signal category into the platform's most advanced surfaces** and finding they hold up.
+Lesson: **the deepest use of SigNoz isn't reading one API — it's feeding a new signal category into the platform's most advanced surfaces** and finding they hold up.
 
 ---
 

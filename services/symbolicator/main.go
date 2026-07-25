@@ -408,7 +408,7 @@ func main() {
 
 	// Rate limiting applies to /api/symbolicate only. Off by default so a local
 	// or trusted-network run behaves exactly as before; a public deployment sets
-	// GLASSPANE_RATE_LIMIT_PER_MIN (see the Space's Dockerfile).
+	// GLASSPANE_RATE_LIMIT_PER_MIN (off by default; set it when exposing this publicly).
 	perMin := envFloat(logger, "GLASSPANE_RATE_LIMIT_PER_MIN", 0)
 	burst := envFloat(logger, "GLASSPANE_RATE_LIMIT_BURST", 2*perMin)
 	srv.limiter = newRateLimiter(perMin, burst, os.Getenv("GLASSPANE_TRUST_PROXY") == "1")

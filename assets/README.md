@@ -20,7 +20,7 @@ ClickHouse. Nothing is mocked.
 | live-telemetry-panel-m9.md | The hosted demo stops needing DevTools: the static export's Live telemetry drawer renders the SDK's own console-exporter batches — panel rows matched line-for-line against the console, on chromium+firefox+webkit and at 375px |
 | live-crossbrowser-verification.md (+ live-crossbrowser-run.json) | Chrome-only limit CLOSED: real Playwright grid (chromium+firefox+webkit) — every core feature works on all three and lands in SigNoz; symbolication across V8/SpiderMonkey/JSC stack formats; CLS+long-task documented Chromium-only; full feature×browser matrix + exact queries + raw run JSON |
 
-## Screenshots (screenshots/, retina @2x, 30 files)
+## Screenshots (screenshots/, retina @2x, 32 files)
 
 Purity note (fix-crew, Jul 18): m2-02, m4-04, m5-00/01/02, m6-03-funnel-list, m7-01
 were recaptured after the product audit — services/alerts filtered to

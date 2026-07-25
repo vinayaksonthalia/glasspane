@@ -2,10 +2,10 @@
 // The .map is NOT served to browsers by server.js — it is uploaded to the
 // symbolicator (npm run upload-sourcemaps), exactly like a real CI pipeline.
 //
-// It also generates the static GitHub Pages export in ../../docs/ from the very
-// same public/index.html. That directory used to be a hand-maintained fork, which
+// It also generates the static export in ../../docs/ (deployed to Vercel) from the
+// very same public/index.html. That directory used to be a hand-maintained fork, which
 // silently drifted (the published SDK bundle fell a release behind). Deriving it
-// here means the Pages demo can only ever be the shop plus the documented deltas.
+// here means the public demo can only ever be the shop plus the documented deltas.
 import { build } from "esbuild";
 import { readFile, writeFile, copyFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -25,19 +25,20 @@ await build({
 });
 
 /* ---------------------------------------------------------------------------
- * Static export (docs/) — GitHub Pages serves files, not a backend.
+ * Static export (docs/) — a static bundle plus one same-origin Go function
+ * (api/symbolicate.go); there is no shop backend behind it.
  * Deltas, all of them labelled in the page itself:
  *   1. relative script paths (no leading slash)
  *   2. a fetch shim that answers /api/products from the real catalogue and
  *      plays a clearly-simulated 2.5 s /api/checkout — installed BEFORE the SDK
  *      so Glasspane still wraps it and emits genuine spans/logs
  *   3. an honest "static export" note and the sibling-project links
- *   4. a GLASSPANE hero band above the shop chrome: on Pages this page is the
+ *   4. a GLASSPANE hero band above the shop chrome: in the static export this page is the
  *      product's landing page, so it has to say what the product is before the
  *      visitor sees a storefront. Deliberately dark + indigo (the GLASSPANE
  *      brand) so it reads as GLASSPANE *framing* Meridian, never as part of
  *      Meridian's own brand. Locally, `npm start` serves the shop unchanged.
- *   5. the LIVE TELEMETRY drawer: a visitor to Pages has no reason to open
+ *   5. the LIVE TELEMETRY drawer: a visitor to the public demo has no reason to open
  *      DevTools, so the product's whole output used to be invisible. The drawer
  *      taps the SDK's own console exporter (console.log is wrapped BEFORE the
  *      SDK loads) and renders the exact OTLP batches it prints — same events,
@@ -129,7 +130,7 @@ const GP_TOKENS_CSS = `
 /* ---------------------------------------------------------------------------
  * The instrument rail (static export only) — what used to be a marketing hero.
  *
- * On GitHub Pages this demo doubles as the product's landing page, so GLASSPANE
+ * In the public static export this demo doubles as the product's landing page, so GLASSPANE
  * still has to say what it is. It says it in one line, in the vernacular of the
  * thing it is: a microscope stage plate over the specimen. Small-caps mono,
  * hairlines, one number, no filled buttons, no chips. Everything the old band
@@ -986,8 +987,8 @@ const GP_TOUR_HTML = `  <!-- GLASSPANE tour — static-export delta (GENERATED b
          the dead clicks around it &mdash; the frustration signal server-side traces cannot see.</p>
       <p>In real use these batches go over OTLP/HTTP to a self-hosted SigNoz, where the browser
          span roots the backend trace and the dashboard and alert JSON ship with the repo.
-         Checkout on this page is a clearly-labelled 2.5 s simulation &mdash; GitHub Pages has no
-         backend. Everything else you just watched was real.</p>
+         Checkout on this page is a clearly-labelled 2.5 s simulation &mdash; this static export
+         has no shop backend. Everything else you just watched was real.</p>
     </div>
   </div>
   <div class="gp-tour-root" id="gp-tour" hidden>
@@ -1191,11 +1192,11 @@ const FAMILY_BAR_HTML = `  <div class="family">
       <a class="fam fam-telelens" href="https://vinayaksonthalia.github.io/telelens/">TELELENS</a>
     </p>
     <p class="fam-tag">Three tools for self-hosted SigNoz — investigate the incident, watch the real browser, price the waste.</p>
-    <p class="fam-note">Static export — the Live telemetry panel streams the SDK's real events; checkout is simulated (no backend on Pages).</p>
+    <p class="fam-note">Static export — the Live telemetry panel streams the SDK's real events; checkout is simulated (no shop backend behind this page).</p>
   </div>
 `;
 
-const SHIM = `  <!-- STATIC-EXPORT SHIM (GitHub Pages has no backend). Installed BEFORE the SDK so
+const SHIM = `  <!-- STATIC-EXPORT SHIM (no shop backend behind this page). Installed BEFORE the SDK so
        Glasspane still wraps these fetches and emits real spans/logs to the console
        exporter — the network work is simulated, the telemetry around it is genuine.
        GENERATED by apps/demo-webshop/build.js — edit that, not this file. -->
@@ -1215,7 +1216,7 @@ const SHIM = `  <!-- STATIC-EXPORT SHIM (GitHub Pages has no backend). Installed
       var url = typeof input === "string" ? input : (input && input.url) || "";
       var method = ((init && init.method) || (input && input.method) || "GET").toUpperCase();
       if (url.indexOf("/api/products") !== -1 && method === "GET") {
-        console.info("[static-demo] GET /api/products intercepted \\u2014 serving the 8-product catalogue from the static bundle (no backend on Pages).");
+        console.info("[static-demo] GET /api/products intercepted \\u2014 serving the 8-product catalogue from the static bundle (no shop backend behind this page).");
         return reply(PRODUCTS, 60);
       }
       if (url.indexOf("/api/checkout") !== -1 && method === "POST") {
@@ -1299,7 +1300,7 @@ html = html.replace(
     "      flushIntervalMs: 900,",
 );
 
-// 4. the mode badge has no ?otlp=1 story on Pages
+// 4. the mode badge has no ?otlp=1 story in the static export
 must('      : "telemetry → console (add ?otlp=1 for SigNoz)";');
 html = html.replace(
   '      : "telemetry → console (add ?otlp=1 for SigNoz)";',

@@ -13,11 +13,13 @@
 [![Last commit](https://img.shields.io/github/last-commit/vinayaksonthalia/glasspane.svg)](https://github.com/vinayaksonthalia/glasspane/commits)
 [![Repo size](https://img.shields.io/github/repo-size/vinayaksonthalia/glasspane.svg)](https://github.com/vinayaksonthalia/glasspane)
 
-[See it work](#see-it-work) · [Why GLASSPANE](#why-glasspane) · [Quickstart](#quickstart) · [The 15-minute tour](#the-15-minute-tour) · [Architecture](#architecture) · [Privacy](#privacy--discipline) · [Status](#honest-status) · [Compatibility](#compatibility-signoz-cloud--uninstall) · [Learn](#learn)
+[**Try it live**](https://glasspane-rum.vercel.app) · [See it work](#see-it-work) · [Why GLASSPANE](#why-glasspane) · [Quickstart](#quickstart) · [The 15-minute tour](#the-15-minute-tour) · [Architecture](#architecture) · [Privacy](#privacy--discipline) · [Status](#honest-status) · [Compatibility](#compatibility-signoz-cloud--uninstall) · [Learn](#learn)
 
 </div>
 
 ## See it work
+
+**[Try it live → glasspane-rum.vercel.app](https://glasspane-rum.vercel.app)** — the SDK is running on that page. Break the cart and the minified frame comes back as `renderItems (src/cartlist.js:7:22)`, symbolicated in flight by the Go service ([how it was verified](assets/live-symbolication-public.md)).
 
 A real user's click stitches through to the backend query it caused, and a wall of minified JavaScript turns back into source. Live on self-hosted SigNoz:
 
@@ -194,7 +196,7 @@ Full detail: [DOCS.md](./DOCS.md).
 
 - **No input values are ever captured.** Emails, JWTs, bearer tokens, token-ish query params and 7+ digit runs are redacted from URLs, messages and stacks by default (allowlist model).
 - **Consent respected.** DNT honored; `Glasspane.setConsent(false)` halts emission; `?glasspane=off` kill switch.
-- **Cardinality guarded.** Session and user ids go on spans, logs and counters — a hard guard rejects them on histograms; routes are templated (`/order/123` → `/order/:id`) before becoming labels.
+- **Cardinality guarded.** Session and user ids go on spans and logs only — a hard guard rejects them on *every* metric instrument; routes are templated (`/order/123` → `/order/:id`) before becoming labels.
 - **Bounded.** 1000 events/min/session + 5000/session ceiling; drop-oldest queue; `sampleRate` for production.
 
 ## Honest status

@@ -150,8 +150,8 @@ Firefox, and WebKit. Three things stood out:
   encoder is ~200 lines. The wire format is the stable contract; the SDK is not.
 - **One gate (`admit()`) for every event** — consent, DNT, kill switch, sampling, caps
   in one choke point, so no signal type can bypass policy.
-- **The cardinality hard-guard** (session ids never on histograms; it *throws* in
-  debug). ClickHouse cardinality is a product feature, not an ops afterthought.
+- **The cardinality hard-guard** (session ids never on any metric instrument; it *throws*
+  in debug). ClickHouse cardinality is a product feature, not an ops afterthought.
 - **Symbolication as re-emitted telemetry** rather than a UI trick: readable frames are
   queryable/alertable/groupable in SigNoz because they're attributes, not tooltips.
 - **The failure philosophy: never lose the record.** Unparsable payloads 400;
@@ -179,9 +179,9 @@ Our cardinality guard was tested, documented, and wrong — by specification.
 NFR-4's original wording allowed `session.id` on **counters** ("high-card OK on
 counters, never histograms"), so the SDK dutifully stamped it on
 `browser.sessions.count`, and every session minted a brand-new time series.
-Nobody on this track noticed, because nothing here *reads* series counts.
+Nobody on this project noticed, because nothing here *reads* series counts.
 TELELENS — the sibling cost profiler, scanning the same live instance for its own
-track — flagged it as a structural label bomb (its finding F-024: 37 series and
+purposes — flagged it as a structural label bomb (its finding F-024: 37 series and
 climbing, one per session, confirmed independently via the SigNoz MCP). The lesson
 is two lessons:
 

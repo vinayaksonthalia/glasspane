@@ -22,7 +22,7 @@ npm run demo            # from the repo root (builds SDK + shop, serves :3333)
 The shop is built like production: `esbuild --minify --sourcemap`, the `.map` is **never
 served** (the server 404s `*.map`) — it is uploaded to the symbolicator instead.
 
-## The static export (`docs/`, GitHub Pages)
+## The static export (`docs/`, deployed to Vercel)
 
 `build.js` also generates `../../docs/` from this same `public/index.html`, applying the
 deltas listed at the top of that file. Two of them are worth knowing about:

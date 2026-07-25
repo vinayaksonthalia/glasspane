@@ -51,7 +51,7 @@ export SIGNOZ_API_KEY=...   # Settings → API Keys (needs Editor/Admin role)
 ## Seeding alerts
 
 ```sh
-curl -X POST "$SIGNOZ_URL/api/v1/rules" \
+curl -X POST "$SIGNOZ_URL/api/v2/rules" \
   -H "Content-Type: application/json" \
   -H "SIGNOZ-API-KEY: $SIGNOZ_API_KEY" \
   -d @alerts/inp-regression.json

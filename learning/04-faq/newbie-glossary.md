@@ -10,7 +10,7 @@ Grown-ups invented a lot of fancy words for simple ideas. This page un-fancies t
 
 ### cardinality
 How many *different values* a label can take. Low cardinality (like "device: mobile/desktop") is cheap; high cardinality (like a unique ID per person) explodes into millions of separate data series and wrecks a database.
-**→ in GLASSPANE:** a hard guard *rejects* `session.id` on metric labels — high-cardinality IDs go on spans/logs, never on histograms.
+**→ in GLASSPANE:** a hard guard *rejects* `session.id` on metric labels — high-cardinality IDs go on spans/logs, never on a metric label.
 
 ### CLS / LCP / INP / TTFB / FCP (Web Vitals)
 Google's standard scores for how a page *feels*: **LCP** = how long till the biggest thing appears, **CLS** = how much stuff jumps around, **INP** = how snappy clicks feel, **TTFB** = time to first byte, **FCP** = first paint.
