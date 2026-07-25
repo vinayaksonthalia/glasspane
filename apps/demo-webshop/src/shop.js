@@ -15,7 +15,9 @@ const ART = {
   8: ["a8", `<svg viewBox="0 0 96 96"><g ${STROKE}><path d="M28 40h40l-4 34H32Z"/><path d="M38 40v-6a10 10 0 0 1 20 0v6"/><path d="M34 50h28" opacity=".5"/></g></svg>`],
 };
 
-const stars = (rating) => "★★★★★".slice(0, Math.round(rating)) + "☆☆☆☆☆".slice(Math.round(rating));
+/* A five-slot star track filled to the exact rating (4.6 → 92%), so the glyphs and
+ * the number beside them agree. The gold overlay is clipped by CSS width. */
+const starFill = (rating) => `${Math.max(0, Math.min(5, rating)) * 20}%`;
 const money = (n) => `$${n.toFixed(2)}`;
 const FREE_SHIP_AT = 40;
 const SHIPPING = 5;
@@ -47,7 +49,8 @@ function productCard(p) {
   return (
     `<div class="card"><div class="art ${cls}"><span class="tag">${p.tag || "Goods"}</span>${flag}${svg}</div>` +
     `<div class="body"><h3>${p.name}</h3>` +
-    `<span class="stars"><b>${stars(p.rating || 4.5)}</b>${(p.rating || 4.5).toFixed(1)} (${p.reviews || 0})</span>` +
+    `<span class="stars" role="img" aria-label="Rated ${(p.rating || 4.5).toFixed(1)} out of 5 from ${p.reviews || 0} reviews">` +
+    `<b style="--fill:${starFill(p.rating || 4.5)}">★★★★★</b>${(p.rating || 4.5).toFixed(1)} (${p.reviews || 0})</span>` +
     `<p class="blurb">${p.blurb || ""}</p>` +
     `<div class="price-row">${price}` +
     `<button class="buy" data-add="${p.id}">Add to cart</button></div></div></div>`
@@ -74,11 +77,41 @@ function renderGrid() {
   el.innerHTML = products.map(productCard).join("");
 }
 
+/* Shape-matched skeleton: eight card-sized placeholders, so the grid does not jump
+ * when the real catalogue lands (and CLS stays honest — this demo is measured). */
+const SKELETON = new Array(8)
+  .fill('<div class="card skel"><div class="art"></div><div class="body">' +
+        '<span class="ln w60"></span><span class="ln w35"></span><span class="ln"></span>' +
+        '<span class="ln w80"></span><div class="price-row"><span class="ln w25"></span>' +
+        '<span class="ln pill"></span></div></div></div>')
+  .join("");
+
+function renderGridError(el, retry) {
+  el.innerHTML =
+    `<div class="empty-grid" role="alert"><b>The collection didn't load.</b>` +
+    `The catalogue request failed — check that the demo server is running, then try again.` +
+    `<button id="retry-products" class="retry">Try again</button></div>`;
+  el.querySelector("#retry-products")?.addEventListener("click", retry, { once: true });
+}
+
 async function loadProducts() {
-  const res = await fetch("/api/products");
-  ALL_PRODUCTS = await res.json();
-  renderGrid();
-  return ALL_PRODUCTS;
+  const el = document.getElementById("products");
+  const count = document.getElementById("product-count");
+  if (el) { el.innerHTML = SKELETON; el.setAttribute("aria-busy", "true"); }
+  if (count) count.textContent = "";
+  try {
+    const res = await fetch("/api/products");
+    if (!res.ok) throw new Error(`/api/products responded ${res.status}`);
+    ALL_PRODUCTS = await res.json();
+    renderGrid();
+    return ALL_PRODUCTS;
+  } catch (err) {
+    console.error("[meridian] product catalogue failed to load:", err);
+    if (el) renderGridError(el, () => loadProducts());
+    return [];
+  } finally {
+    el?.removeAttribute("aria-busy");
+  }
 }
 
 /* ---- cart state: aggregate quantities, promo, compute totals ---- */
@@ -86,6 +119,7 @@ let appliedPromo = null; // { code, rate }
 let lastTotal = 0;
 let currentLines = []; // last-rendered cart lines — snapshotted into the order at checkout
 let lastOrder = null; // { id, at, count, total } — feeds the "Track my order" panel
+let cartSize = 0; // mirrors cart.length so checkout can stay disabled on an empty cart
 
 function updateCartUi(cart) {
   // aggregate line items by product (sale prices apply)
@@ -103,7 +137,13 @@ function updateCartUi(cart) {
   if (badge) {
     badge.textContent = String(cart.length);
     badge.classList.toggle("empty", cart.length === 0);
+    // the visible count must reach screen readers too — a static aria-label would hide it
+    document.getElementById("cart-btn")
+      ?.setAttribute("aria-label", `Cart — ${cart.length} item${cart.length === 1 ? "" : "s"}`);
   }
+  cartSize = cart.length;
+  const checkoutBtn = document.getElementById("checkout");
+  if (checkoutBtn) checkoutBtn.disabled = cartSize === 0;
   const totals = document.getElementById("totals");
   const freeShip = document.getElementById("free-ship");
   if (!totals) return;
@@ -146,10 +186,21 @@ function updateCartUi(cart) {
   }
 }
 
+/* set by main() so a completed order can empty the cart it was placed from */
+let clearCart = () => {};
+function say(msg, kind) {
+  const el = document.getElementById("checkout-status");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.className = "checkout-status" + (kind ? " " + kind : "");
+  el.hidden = !msg;
+}
+
 async function slowCheckout() {
   const btn = document.getElementById("checkout");
   btn.disabled = true;
   btn.textContent = "Checking out…";
+  say("Placing your order — this takes a couple of seconds.");
   try {
     // DOCUMENTED FAULT #3 (feature-flag interaction bug): the express-pay fast path inside
     // the new checkout reads a total that is never initialized — the error occurs ONLY when
@@ -160,7 +211,12 @@ async function slowCheckout() {
     }
     const res = await fetch("/api/checkout", { method: "POST" });
     const body = await res.json();
-    btn.textContent = `Done in ${body.tookMs} ms (trace stitched: ${body.traceparentSeen})`;
+    // The stitching proof is telemetry, not shopper copy: it lives on data-* attributes
+    // (asserted by scripts/crossbrowser/smoke.py) while the button says something a
+    // customer would actually want to read.
+    btn.dataset.tookMs = String(body.tookMs);
+    btn.dataset.stitched = String(Boolean(body.traceparentSeen));
+    btn.textContent = "Order placed";
     // snapshot the order for the "Track my order" panel (survives a reload via sessionStorage)
     if (currentLines.length) {
       lastOrder = {
@@ -171,19 +227,27 @@ async function slowCheckout() {
       };
       try { sessionStorage.setItem("meridian.lastOrder", JSON.stringify(lastOrder)); } catch { /* private mode */ }
       track("checkout.complete", { "order.id": lastOrder.id, "order.items": lastOrder.count, "order.total": Number(lastOrder.total.toFixed(2)) });
+      say(`Order ${lastOrder.id} placed — ${lastOrder.count} item${lastOrder.count === 1 ? "" : "s"}, ${money(lastOrder.total)}. Track it any time.`, "ok");
+      clearCart();
+    } else {
+      say("Order placed.", "ok");
     }
+    btn.textContent = "Checkout";
   } catch (err) {
     // P9: don't leave the button stuck on "Checking out…" when the flag bug throws —
     // the E3 demo beat should end on a labeled failure, not a broken-looking button
-    btn.textContent = "Checkout failed — see console";
+    btn.textContent = "Checkout";
+    say("Checkout failed — the browser console and your SigNoz error logs have the detail.", "err");
     throw err;
   } finally {
-    btn.disabled = false;
+    // a successful order empties the cart, so re-derive rather than blindly re-enabling
+    btn.disabled = cartSize === 0;
   }
 }
 
 function main() {
   const cart = [];
+  clearCart = () => { cart.length = 0; appliedPromo = null; updateCartUi(cart); };
   loadProducts().then(() => {
     document.getElementById("products").addEventListener("click", (ev) => {
       const target = ev.target?.closest?.("[data-add]");
@@ -216,7 +280,12 @@ function main() {
     link.addEventListener("click", () => {
       const f = link.dataset.filter;
       currentFilter = currentFilter === f ? "all" : f; // click the active tab again to clear
-      for (const l of navLinks) l.classList.toggle("active", l.dataset.filter === currentFilter);
+      for (const l of navLinks) {
+        const on = l.dataset.filter === currentFilter;
+        l.classList.toggle("active", on);
+        if (on) l.setAttribute("aria-current", "true");
+        else l.removeAttribute("aria-current");
+      }
       renderGrid();
       track("shop.filter", { "filter.category": currentFilter, "filter.results": visibleProducts().length });
     });
@@ -271,6 +340,7 @@ function main() {
     }
     const ok = EMAIL_RE.test(value);
     email.classList.toggle("invalid", !ok);
+    email.setAttribute("aria-invalid", String(!ok)); // the red border alone is invisible to AT
     if (ok) {
       emailMsg.className = "form-msg ok";
       emailMsg.textContent = "One thoughtful email a month — you're in.";
@@ -283,12 +353,20 @@ function main() {
   });
 
   /* ---- "Track my order" panel ----
-   * #dead-button stays the RAGE-click demo target (≥3 fast clicks fires the rage span
-   * regardless of handlers); dead clicks come from the decorative footer links. */
+   * #dead-button stays the RAGE-click demo target (≥3 clicks inside 700 ms fires the rage
+   * span — see the 800 ms "arming" window below, which keeps the panel from eating the
+   * burst); dead clicks come from the decorative footer links. */
   const overlay = document.getElementById("order-modal");
   const orderBody = document.getElementById("order-body");
   const fmtTime = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  let lastFocus = null;
   function openOrderModal() {
+    // The overlay covers the whole viewport, so once it is up it swallows every
+    // follow-up click — which used to make the documented "rage-click Track my order"
+    // beat impossible to perform (clicks 2..n hit the overlay, not the button, and the
+    // SDK's 3-clicks-in-700 ms rage window never closed). Keep the panel non-interactive
+    // for 800 ms so a rapid burst passes straight through to #dead-button beneath it.
+    if (!overlay.hidden) return;
     if (!lastOrder) {
       try { lastOrder = JSON.parse(sessionStorage.getItem("meridian.lastOrder") || "null"); } catch { /* ignore */ }
     }
@@ -305,10 +383,30 @@ function main() {
         `<div class="empty-order"><svg viewBox="0 0 24 24"><path d="M3 8h13v9H3zM16 11h4l1 3v3h-5"/><circle cx="7" cy="17" r="1.6"/><circle cx="18" cy="17" r="1.6"/></svg>` +
         `No orders yet — your first one is a click away.</div>`;
     }
+    lastFocus = document.activeElement;
     overlay.hidden = false;
+    overlay.classList.add("arming");
+    setTimeout(() => {
+      overlay.classList.remove("arming");
+      if (!overlay.hidden) document.getElementById("order-close")?.focus();
+    }, 800);
     track("order.track_open", { "order.exists": Boolean(lastOrder) });
   }
-  const closeOrderModal = () => { overlay.hidden = true; };
+  const closeOrderModal = () => {
+    overlay.hidden = true;
+    overlay.classList.remove("arming");
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  };
+  // keep focus inside the dialog while it is open (the demo's only modal surface)
+  overlay.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Tab") return;
+    const f = [...overlay.querySelectorAll("button, [href], input, [tabindex]:not([tabindex='-1'])")];
+    if (!f.length) return;
+    const first = f[0];
+    const last = f[f.length - 1];
+    if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+    else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+  });
   document.getElementById("dead-button").addEventListener("click", openOrderModal);
   document.getElementById("order-close").addEventListener("click", closeOrderModal);
   overlay.addEventListener("click", (ev) => { if (ev.target === overlay) closeOrderModal(); });

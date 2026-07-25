@@ -91,15 +91,17 @@ def drive(page, fake_email):
         except Exception:
             pass
         page.wait_for_timeout(150)
-    # checkout — slow 2.5s endpoint; then read the self-reported stitch flag
+    # checkout — slow 2.5s endpoint; then read the self-reported stitch flag.
+    # The flag lives on #checkout[data-stitched] (the button label itself stays
+    # shopper-facing: "Checking out…" → "Checkout" with an order confirmation).
     page.click("#checkout")
     stitched = None
     try:
         page.wait_for_function(
-            "() => /stitch/i.test(document.getElementById('checkout')?.textContent||'')",
+            "() => document.getElementById('checkout')?.dataset.stitched !== undefined",
             timeout=8000,
         )
-        stitched = "true" in (page.text_content("#checkout") or "").lower()
+        stitched = page.get_attribute("#checkout", "data-stitched") == "true"
     except Exception:
         stitched = None
     obs["checkout_stitched_label"] = stitched
@@ -107,9 +109,8 @@ def drive(page, fake_email):
     page.click("#break")
     page.wait_for_timeout(400)
     # rage burst on the "Track my order" dead button (>=3 fast clicks on same target).
-    # Dispatched as synthetic click events so the modal that opens on the first click
-    # cannot intercept the rest — the SDK's rage detector listens on document 'click',
-    # which bubbling synthetic clicks satisfy exactly like real ones.
+    # Dispatched as synthetic click events for determinism; a real pointer burst now
+    # works too, because the order panel stays pointer-events:none for its first 800 ms.
     page.evaluate(
         """() => { const b = document.getElementById('dead-button');
                    for (let i = 0; i < 6; i++)

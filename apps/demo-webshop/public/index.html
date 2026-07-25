@@ -3,16 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Meridian Goods Co. — a small demo storefront, instrumented end to end by GLASSPANE: real user monitoring and session traces for SigNoz." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F5D50'/%3E%3Ctext x='16' y='22' font-family='-apple-system,Segoe UI,sans-serif' font-size='17' font-weight='700' fill='%23fff' text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E" />
   <title>Meridian — Everyday goods, made well</title>
   <style>
     /* Deliberately a credible, warm, premium store (design-system §2c): NOT dev-tool
        styled — the real-store vs. dark-observability-tool contrast IS the demo.
        Fully self-contained: system fonts, CSS/SVG art only, no external requests. */
     :root {
-      --paper: #FAF9F7; --card: #FFFFFF; --ink: #22261F; --muted: #6E7268; --soft: #9A9E94;
+      /* Text tones are chosen so every one of them clears WCAG AA (4.5:1) on --paper:
+         ink 14.6:1 · muted 6.3:1 · soft 4.5:1. --star clears the 3:1 non-text minimum. */
+      --paper: #FAF9F7; --card: #FFFFFF; --ink: #22261F; --muted: #5A5E56; --soft: #70746C;
       --line: #E9E6DF; --line-strong: #D8D4CA;
       --brand: #2F5D50; --brand-deep: #24493F; --brand-soft: #EAF1EE; --brand-tint: #F2F6F4;
-      --accent-warm: #C77B4A; --danger: #B4423E; --star: #D9A441;
+      --accent-warm: #A85E35; --danger: #B4423E; --star: #B8862B;
       --radius: 12px;
       --shadow: 0 1px 2px rgba(34,38,31,.04), 0 8px 28px rgba(34,38,31,.07);
     }
@@ -23,6 +27,12 @@
            -webkit-font-smoothing: antialiased; }
     a { color: inherit; text-decoration: none; }
     :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+               overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .skip { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--card);
+            border: 1px solid var(--brand); border-radius: 8px; padding: 9px 14px;
+            font-size: 13px; font-weight: 600; transition: top .15s; }
+    .skip:focus { top: 12px; }
 
     /* ---------- announcement + header ---------- */
     .announce { background: var(--brand-deep); color: #ECF3F0; text-align: center;
@@ -44,8 +54,8 @@
     .search input { font: inherit; font-size: 13px; width: 200px; padding: 8px 12px 8px 32px;
                     border: 1px solid var(--line); border-radius: 999px; background: var(--paper);
                     transition: width .2s, border-color .15s; }
-    .search input:focus { outline: none; border-color: var(--brand); width: 240px;
-                          box-shadow: 0 0 0 3px rgba(47,93,80,.12); }
+    .search input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(47,93,80,.18); }
+    .search input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
     .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
                   width: 14px; height: 14px; stroke: var(--soft); fill: none; stroke-width: 2;
                   pointer-events: none; }
@@ -57,7 +67,7 @@
     #cart-count { min-width: 18px; height: 18px; border-radius: 999px; background: var(--brand);
                   color: #fff; font-size: 11px; font-weight: 700; display: inline-flex;
                   align-items: center; justify-content: center; padding: 0 5px; }
-    #cart-count.empty { background: var(--line-strong); color: var(--muted); }
+    #cart-count.empty { background: var(--line-strong); color: #4E5249; }
     .mode { font-size: 11px; color: var(--soft); white-space: nowrap; }
 
     /* ---------- hero ---------- */
@@ -116,8 +126,14 @@
     .card .body { padding: 13px 15px 15px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
     .card h3 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.005em; }
     .card .blurb { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; flex: 1; }
-    .stars { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--soft); }
-    .stars b { color: var(--star); font-size: 12px; letter-spacing: 1px; }
+    .stars { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); }
+    /* five-slot track: grey stars underneath, gold overlay clipped to --fill (rating × 20%),
+       so 4.6 reads as four-and-a-bit stars instead of a rounded-up five */
+    .stars b { position: relative; color: var(--line-strong); font-size: 12px;
+               letter-spacing: 1px; font-weight: 400; }
+    .stars b::before { content: "★★★★★"; position: absolute; left: 0; top: 0;
+                       width: var(--fill, 100%); overflow: hidden; white-space: nowrap;
+                       letter-spacing: 1px; color: var(--star); }
     .price-row { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
     .price { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .price small { color: var(--soft); font-weight: 500; font-size: 11px; }
@@ -166,8 +182,8 @@
     form#newsletter .sub { font-size: 11.5px; color: var(--soft); margin: -4px 0 2px; }
     form#newsletter input { font: inherit; font-size: 13px; padding: 8px 11px;
       border: 1px solid var(--line); border-radius: 9px; background: var(--paper); width: 100%; }
-    form#newsletter input:focus { outline: none; border-color: var(--brand);
-      box-shadow: 0 0 0 3px rgba(47,93,80,.1); }
+    form#newsletter input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(47,93,80,.18); }
+    form#newsletter input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
     form#newsletter input.invalid { border-color: var(--danger);
       box-shadow: 0 0 0 3px rgba(180,66,62,.12); }
     .form-msg { margin: -2px 0 0; font-size: 12px; min-height: 0; }
@@ -216,6 +232,44 @@
     .empty-grid { grid-column: 1 / -1; text-align: center; color: var(--muted);
                   padding: 48px 20px; border: 1px dashed var(--line-strong); border-radius: 14px; }
     .empty-grid b { display: block; color: var(--ink); margin-bottom: 4px; }
+    .empty-grid .retry { display: block; margin: 16px auto 0; background: var(--brand);
+                         border-color: var(--brand); color: #fff; font-weight: 600;
+                         border-radius: 999px; padding: 8px 18px; }
+    .empty-grid .retry:hover { filter: brightness(1.12); }
+
+    /* shape-matched loading skeleton (same card box, so nothing shifts on arrival) */
+    .card.skel { pointer-events: none; }
+    .card.skel .art { background: linear-gradient(140deg, #F1EFEA, #E7E4DC); }
+    .card.skel .ln { display: block; height: 10px; border-radius: 5px; background: #EFEDE7; }
+    .card.skel .ln.w60 { width: 60%; height: 13px; }
+    .card.skel .ln.w35 { width: 35%; }
+    .card.skel .ln.w80 { width: 80%; }
+    .card.skel .ln.w25 { width: 25%; height: 13px; }
+    .card.skel .ln.pill { width: 84px; height: 28px; border-radius: 999px; }
+    .card.skel .art, .card.skel .ln { animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+
+    /* checkout result: a shopper-facing status line, not debug text on the button */
+    .checkout-status { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45;
+                       color: var(--muted); }
+    .checkout-status[hidden] { display: none; }
+    .checkout-status.ok { color: var(--brand); background: var(--brand-tint);
+                          border-radius: 9px; padding: 9px 11px; }
+    .checkout-status.err { color: var(--danger); background: #FBF4F4;
+                           border-radius: 9px; padding: 9px 11px; }
+    #checkout:disabled { opacity: .55; cursor: not-allowed; filter: none; }
+    #checkout[aria-busy="true"]:disabled { cursor: progress; opacity: .7; }
+
+    /* The order panel ignores pointer input for its first 800 ms so a rapid burst on
+       "Track my order" still reaches the button underneath (the rage-click demo beat). */
+    .modal-overlay.arming { pointer-events: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { animation-duration: .001ms !important; animation-iteration-count: 1 !important;
+          transition-duration: .001ms !important; }
+      .card:hover { transform: none; }
+    }
 
     /* ---------- footer ---------- */
     footer { border-top: 1px solid var(--line); background: var(--card); margin-top: 34px; }
@@ -235,22 +289,37 @@
     /* ---------- responsive ---------- */
     @media (max-width: 900px) {
       .shop { grid-template-columns: 1fr; }
-      aside.cart { position: static; order: -1; }
+      /* a store leads with its products; the cart follows the grid on narrow screens */
+      aside.cart { position: static; order: 1; }
       .hero-art { display: none; }
       .foot-grid { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 560px) {
-      nav.main { display: none; }
-      .search input { width: 120px; }
-      .search input:focus { width: 150px; }
+      /* the four category filters are the only way to slice the catalogue — never hide
+         them, let the row scroll instead */
+      .topbar-in { flex-wrap: wrap; }
+      nav.main { order: 3; width: 100%; overflow-x: auto; gap: 14px;
+                 scrollbar-width: none; padding-bottom: 2px; }
+      nav.main::-webkit-scrollbar { display: none; }
+      nav.main a { white-space: nowrap; }
+      /* one compact header row: drop the wordmark subline and the cart's word, let the
+         search field take whatever space is left */
+      .wordmark { font-size: 17px; }
+      .wordmark small { display: none; }
+      .search { flex: 1 1 0; min-width: 90px; margin-left: auto; }
+      .search input { width: 100%; }
+      .search input:focus { width: 100%; }
+      .cart-btn { flex: 0 0 auto; padding: 8px 11px; font-size: 0; gap: 6px; }
+      .cart-btn #cart-count { font-size: 11px; }
       .hero-in { padding: 34px 26px; }
       .hero-in h1 { font-size: 27px; }
-      .topbar-in { gap: 12px; padding: 10px 16px; }
+      .topbar-in { gap: 10px; padding: 10px 16px; }
       .mode { display: none; }
     }
   </style>
 </head>
 <body>
+  <a class="skip" href="#products-anchor">Skip to the collection</a>
   <div class="announce">Autumn drop is live — <b>free shipping over $40</b> · 30-day easy returns</div>
   <div class="topbar">
     <div class="topbar-in">
@@ -262,7 +331,7 @@
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="search" type="search" placeholder="Search the shop" aria-label="Search products" />
       </div>
-      <button class="cart-btn" id="cart-btn" aria-label="Cart">
+      <button class="cart-btn" id="cart-btn" aria-label="Cart — 0 items">
         <svg viewBox="0 0 24 24"><path d="M6 7h12l-1.2 12.2a1.6 1.6 0 0 1-1.6 1.5H8.8a1.6 1.6 0 0 1-1.6-1.5L6 7Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>
         Cart <span id="cart-count" class="empty">0</span>
       </button>
@@ -296,13 +365,13 @@
     </div>
   </div>
 
-  <div class="shop">
+  <main class="shop" id="main">
     <div>
       <div class="grid-head" id="products-anchor">
         <h2>The collection</h2>
         <span class="count" id="product-count"></span>
       </div>
-      <div class="grid" id="products">loading…</div>
+      <div class="grid" id="products" aria-busy="true" aria-live="polite"><p class="sr-only">Loading the collection…</p></div>
     </div>
 
     <aside class="cart" aria-label="Shopping cart">
@@ -315,21 +384,23 @@
       </div>
       <div class="free-ship" id="free-ship" hidden></div>
       <div class="cart-actions">
-        <button id="checkout">Checkout</button>
+        <button id="checkout" disabled>Checkout</button>
         <button id="break" class="danger">Break the cart (demo fault)</button>
         <button id="dead-button">Track my order</button>
       </div>
+      <p class="checkout-status" id="checkout-status" role="status" hidden></p>
       <form id="newsletter" novalidate onsubmit="return false">
-        <label for="email">Get 10% off your first order</label>
+        <label for="email">Get 10% off your first order<span class="sr-only"> — email address</span></label>
         <p class="sub">One thoughtful email a month. No noise.</p>
-        <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="off" />
+        <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="off" aria-describedby="newsletter-msg" />
         <p class="form-msg" id="newsletter-msg" role="status"></p>
+        <label for="promo" class="sr-only">Promo code</label>
         <input id="promo" name="promo" type="text" placeholder="Promo code — try AUTUMN10" autocomplete="off" />
         <p class="form-msg" id="promo-msg" role="status"></p>
         <button id="subscribe">Subscribe</button>
       </form>
     </aside>
-  </div>
+  </main>
 
   <div class="demo-card">
     <p class="hint">
