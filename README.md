@@ -242,6 +242,8 @@ Released under the [MIT License](LICENSE).
 
 ---
 
+Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## AI disclosure
 
 AI coding assistants were used during development. The SDK, Go symbolicator, dashboards, and demo are original work, and every live claim in this README is backed by evidence under [`assets/`](assets/).
