@@ -6,6 +6,9 @@ the stitched trace, symbolicated errors, dashboards, funnel, timeline viewer).
 
 ## What you're looking at, in one paragraph
 
+A frontend error used to be a dead end. One script tag later, the same bug reads like
+English and the whole session is yours to replay.
+
 One `<script>` tag in a webshop turns real user activity into OpenTelemetry: page loads,
 clicks, fetches and JS errors become spans/logs, Web Vitals become metrics — and because
 the SDK injects a W3C `traceparent` on every fetch, **a user's click becomes the ROOT of
@@ -31,7 +34,8 @@ Open http://localhost:3333, open devtools console. Click around:
 - **Break the cart** → a minified `TypeError` becomes an OTel ERROR log with a full stack.
 - **Track my order** (does nothing on purpose) → click it 4× fast → a rage-click span.
 
-Everything you see printed is exactly what would hit SigNoz — same wire format.
+Everything you see printed is exactly what would hit SigNoz — same wire format. Every span
+carries `session.id` + `user.pseudo_id`, and every fetch span injected a W3C `traceparent`.
 
 Offline checks: `npm test` (83 SDK + 9 CLI tests) · `npm run size` (9.89 KB gz vs 15 KB
 gate) · `(cd services/symbolicator && go test ./...)` (golden symbolication tests) ·
@@ -53,7 +57,14 @@ then restart the collector container. In this repo's dev deployment the file is
 `signoz/pours/deployment/ingester/ingester.yaml` and the restart is
 `docker compose restart ingester` (already done on this machine; revert = delete the
 cors block). **If you skip this, the SDK now warns once in the page console when its
-batches are dropped** — that warning is your thread to pull.
+batches are dropped** — that warning is your thread to pull:
+
+```
+[glasspane] dropped 1 event after retries — http://localhost:4318/v1/traces is unreachable…
+```
+
+The same warning is what you see if you run the offline tour with nothing listening on
+`:4318`: the traces simply have nowhere to land, and the SDK says so once, plainly.
 
 One more environment note: if the Web Vitals p75 panels return 500s on a "pours"-style
 deployment, the ClickHouse `histogramQuantile` UDF may not be loaded — apply + revert
@@ -121,6 +132,8 @@ The SDK is **not published to npm yet** — build it from source
         data-endpoint="https://your-collector:4318" data-app="my-web" data-release="1.0.0"
         data-logs-endpoint="https://your-symbolicator:4319"></script>
 ```
+`node packages/cli/bin/glasspane.js init` prints that snippet for you (it becomes
+`npx glasspane init` once the CLI is published),
 or bundle `packages/browser/dist/index.js` + `Glasspane.init({...})`
 (`npm i @glasspane/browser` arrives once the packages are published).
 Options: packages/browser/README.md.
