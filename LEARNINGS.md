@@ -6,7 +6,7 @@ No marketing voice; the failures are the useful part._
 
 ## The one-sentence summary
 
-We built browser RUM for SigNoz — a 9.8 KB SDK, a Go symbolicator, dashboards, a
+We built browser RUM for SigNoz — a 9.89 KB SDK, a Go symbolicator, dashboards, a
 session viewer — and the biggest lessons were never about the features: they were about
 what breaks when you verify everything against a live stack instead of trusting your
 own mocks.
@@ -146,7 +146,7 @@ Firefox, and WebKit. Three things stood out:
 
 ## Design decisions that held up
 
-- **Hand-rolled OTLP JSON instead of the OTel JS SDK.** 9.8 KB gz vs 40-60 KB, and the
+- **Hand-rolled OTLP JSON instead of the OTel JS SDK.** 9.89 KB gz vs 40-60 KB, and the
   encoder is ~200 lines. The wire format is the stable contract; the SDK is not.
 - **One gate (`admit()`) for every event** — consent, DNT, kill switch, sampling, caps
   in one choke point, so no signal type can bypass policy.

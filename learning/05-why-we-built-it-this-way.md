@@ -28,7 +28,7 @@ The verdict we wrote down: GLASSPANE is a *category unlock where every Open-End 
 
 ## Step 3 — find and pre-empt the objection
 
-Good research doesn't just find the strong angle; it finds the *weakness in the strong angle.* Ours was obvious the moment we wrote it down: **"RUM isn't novel — it's a known product category elsewhere"** (Datadog RUM, Sentry, Faro all exist). The Open-End track is judged hardest on *creativity*, and "we built RUM" sounds like a clone.
+Good research doesn't just find the strong angle; it finds the *weakness in the strong angle.* Ours was obvious the moment we wrote it down: **"RUM isn't novel — it's a known product category elsewhere"** (Datadog RUM, Sentry, Faro all exist), and "we built RUM" sounds like a clone.
 
 So the research produced a specific counter, baked into the whole build: creativity here isn't inventing RUM — it's making the frontend a **first-class citizen of SigNoz's *existing* surfaces** in ways no existing RUM does. That means:
 

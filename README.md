@@ -22,7 +22,7 @@ A `≤15 KB` gzipped SDK (currently **9.89 KB**) that captures Web Vitals, sessi
 | One trace_id: finger to database | Minified garbage → readable source |
 |---|---|
 | [<img src="assets/screenshots/m2-01-stitched-trace-click-to-backend.png" alt="A SigNoz trace waterfall: user.click (meridian-web, browser) → HTTP POST → POST /api/checkout (meridian-api, backend) → checkout.process, all under one trace_id." width="100%">](assets/screenshots/m2-01-stitched-trace-click-to-backend.png) | [<img src="assets/screenshots/m3-02-symbolicated-log-detail.png" alt="A SigNoz error log detail: the minified stack (shop.min.js:1:1042) alongside exception.stacktrace.symbolicated with readable frames like renderItems (src/cartlist.js:7:22)." width="100%">](assets/screenshots/m3-02-symbolicated-log-detail.png) |
-| A browser `user.click` roots the trace; the injected `traceparent` continues it into `meridian-api`. | `t.map is not a function` re-emitted as queryable telemetry: `renderItems (src/cartlist.js:7:22)`. |
+| A browser `user.click` roots the trace; the injected `traceparent` continues it into `meridian-api`. | `t.map is not a function` re-emitted as queryable telemetry: `renderItems (src/cartlist.js:7:22)`. (The one-letter name is whatever the minifier assigned that build — which is exactly the point.) |
 
 *Both shots are live against self-hosted SigNoz — evidence in [`assets/live-e2e-m2-stitched-trace.md`](assets/live-e2e-m2-stitched-trace.md) and [`assets/live-symbolication-m3.md`](assets/live-symbolication-m3.md).*
 
@@ -57,7 +57,7 @@ npm run size                                   # bundle-size gate (≤15 KB gz)
 npm run demo                                   # Meridian webshop → http://localhost:3333
 ```
 
-Instrument any app with zero build step in *your* app — serve `packages/browser/dist/glasspane.iife.js` next to your pages (`npx glasspane init` prints this snippet):
+Instrument any app with zero build step in *your* app — serve `packages/browser/dist/glasspane.iife.js` next to your pages (`node packages/cli/bin/glasspane.js init` prints this snippet; it becomes `npx glasspane init` once the CLI is published):
 
 ```html
 <script src="/glasspane.iife.js"
@@ -70,7 +70,7 @@ Instrument any app with zero build step in *your* app — serve `packages/browse
 open http://localhost:3333/?otlp=1          # demo shop ships telemetry to SigNoz
 bash dashboards/import.sh                    # import dashboards + seed alerts
 GLASSPANE_UPSTREAM_OTLP=http://localhost:4318 go run ./services/symbolicator &
-npx glasspane sourcemap upload --service meridian-web --release 1.4.2 apps/demo-webshop/public/dist/shop.min.js.map
+node packages/cli/bin/glasspane.js sourcemap upload --service meridian-web --release 1.4.2 apps/demo-webshop/public/dist/shop.min.js.map
 ```
 
 SigNoz's collector must allow your page origin on its OTLP HTTP receiver (`receivers.otlp.protocols.http.cors.allowed_origins`).
@@ -132,8 +132,8 @@ The boring parts, done properly.
 | Symbolicator + CLI | ✅ golden tests + **Live**: real upload → `stack.symbolicated=true`, [before/after above](assets/live-symbolication-m3.md) |
 | Dashboards + alerts | ✅ imported **Live** via APIs; panels verified on real traffic ([Web Vitals](assets/screenshots/m4-01-dashboard-web-vitals.png), errors, sessions, rage-heatmap, broken-stitch, symbolication-gap) |
 | Trace funnel on RUM spans | ✅ **Live** — click→fetch→backend funnel with real drop-off numbers |
-| Session Timeline viewer | ✅ **Live** against real sessions; key-holding proxy server |
-| Demo webshop | ✅ one command, zero infra; 8 products, cart totals, search, responsive — all faults intact |
+| Session Timeline viewer | ✅ **Live** against real sessions; key-holding proxy server; deep-linkable (`/#<session.id>`) ([evidence](assets/live-refinement-m8.md)) |
+| Demo webshop | ✅ one command, zero infra; 8 products, cart totals, search, responsive, WCAG-AA text contrast — all faults intact ([re-verified](assets/live-refinement-m8.md)) |
 | Cross-project (ARGUS) | ✅ GLASSPANE error-spike alert → ARGUS confirmed the `.map()`-on-non-array hypothesis at 55%, self-flagged below its 75% threshold ([evidence](assets/e6-argus-rca-of-glasspane-incident-inv-0d3daf4f0f.md)) |
 | Playwright cross-browser (Chromium · Firefox · WebKit) | ✅ **Live-verified** on all three engines ([evidence](assets/live-crossbrowser-verification.md)). Caveat: CLS + long-task attribution are Chromium-only (the entry types don't exist in Firefox/WebKit — the SDK feature-detects and degrades gracefully). Load/stress suites deferred |
 | npm publish of the SDK packages | ❌ not yet — build from source as in Quickstart; `npm i @glasspane/browser` / the unpkg URL go live once published |

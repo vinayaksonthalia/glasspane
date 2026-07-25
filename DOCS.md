@@ -64,7 +64,7 @@ pre-existing platform bug this project found and fixed.
 ```bash
 npm run demo                                                  # webshop :3333
 GLASSPANE_UPSTREAM_OTLP=http://localhost:4318 go run ./services/symbolicator   # :4319
-set -a; source ../.env; set +a
+set -a; source .env; set +a                                   # SIGNOZ_API_KEY
 node apps/session-timeline/server.js                          # timeline viewer :3399
 ```
 

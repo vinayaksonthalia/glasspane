@@ -1,6 +1,6 @@
 # M5 Evidence — Session Timeline viewer LIVE (Jul 18, 2026)
 
-Rebuilt apps/session-timeline per research/design-system.md: dark-first tokens
+Rebuilt apps/session-timeline against the project design system: dark-first tokens
 (#0A0B0D canvas, hairline borders, Inter + mono), GLASSPANE indigo #5B8DEF accent,
 left rail of severity-dotted events (Sentry-breadcrumbs pattern), horizontal
 pages/clicks/fetches/errors lanes with a time axis, detail card with attribute grid +

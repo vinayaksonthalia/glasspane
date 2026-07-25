@@ -1,7 +1,7 @@
 # @glasspane/browser
 
 Browser RUM SDK for SigNoz (or any OTel backend). Emits standards-clean OTLP/HTTP JSON —
-no proprietary payloads, no OTel JS SDK bloat (**9.8 KB gz**, size-gated ≤15 KB in
+no proprietary payloads, no OTel JS SDK bloat (**9.89 KB gz**, size-gated ≤15 KB in
 `scripts/verify.sh`; CI workflow included in `.github/workflows/`).
 
 > **Not on npm yet.** Build from source: `npm install && npm run build` at the repo

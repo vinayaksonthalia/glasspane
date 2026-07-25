@@ -15,7 +15,7 @@ npm run demo            # from the repo root (builds SDK + shop, serves :3333)
 
 | Trigger | Fault | What you see |
 |---|---|---|
-| **Break the cart** | `breakCart()` calls `renderItems(42)` in the minified bundle → `t.map is not a function` | ERROR log with the minified stack; after `npm run upload-sourcemaps` (symbolicator on :4319) it re-emits as `renderItems (src/cartlist.js:7)` |
+| **Break the cart** | `breakCart()` calls `renderItems(42)` in the minified bundle → `<minified>.map is not a function` (`t.map`, `e.map`, … — whichever name the minifier picked) | ERROR log with the minified stack; after `npm run upload-sourcemaps` (symbolicator on :4319) it re-emits as `renderItems (src/cartlist.js:7)` |
 | **Checkout** | `/api/checkout` sleeps 2.5 s | a long `HTTP POST` fetch span; the server logs + echoes the incoming `traceparent`, proving the browser span roots the trace |
 | **Mystery button** | no handler, no effect | dead-click spans; hammer it for a rage click |
 
