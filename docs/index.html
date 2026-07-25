@@ -289,16 +289,16 @@
                      flex-wrap: wrap; }
 
 
-    .family-bar { max-width: 1120px; margin: 0 auto; padding: 14px 24px 28px;
-                  display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
-                  font-size: 12.5px; color: var(--muted); }
-    .family-bar a { color: var(--brand); font-weight: 600; }
-    .family-bar a:hover { text-decoration: underline; }
-    .family-bar .fam-label { color: var(--ink); font-weight: 600; }
-    .family-bar .fam-dot { color: var(--soft); }
-    .family-bar .fam-sub, .family-bar .fam-sub a { color: var(--soft); font-weight: 500; }
-    .family-bar .fam-note { margin-left: auto; color: var(--soft); }
-    @media (max-width: 700px) { .family-bar .fam-note { margin-left: 0; } }
+    .family { max-width: 1120px; margin: 0 auto; padding: 16px 24px 30px;
+              border-top: 1px solid var(--line); }
+    .fam-row { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin: 0; }
+    .fam { font-size: 12.5px; font-weight: 600; letter-spacing: .14em; text-decoration: none; }
+    a.fam:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .fam-argus { color: #6D3EE0; } .fam-glasspane { color: #2A63D8; } .fam-telelens { color: #0E7C6E; }
+    [aria-current="page"].fam { border-bottom: 1.5px solid currentColor; padding-bottom: 1px; }
+    .fam-sep { color: var(--soft); }
+    .fam-tag { margin: 6px 0 0; font-size: 12px; color: var(--soft); }
+    .fam-note { margin: 8px 0 0; font-size: 12px; color: var(--soft); }
 
     /* ---------- GLASSPANE hero (static export only) ---------- */
     .gp-hero { background: #0A0B0D; color: #EDEDEF; border-bottom: 1px solid rgba(255,255,255,.10); }
@@ -309,13 +309,23 @@
                    text-decoration: none; }
     .gp-wordmark svg { width: 30px; height: 30px; display: block; }
     .gp-wordmark b { font-size: 17px; font-weight: 600; letter-spacing: .17em; }
-    .gp-lede { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: #C9CAD1; max-width: 76ch; }
-    .gp-lede b { color: #EDEDEF; font-weight: 600; }
+    .gp-lede { margin: 9px 0 0; font-size: 14px; line-height: 1.5; color: #C9CAD1; max-width: 68ch; }
+    .gp-lede b { color: #EDEDEF; font-weight: 600; font-size: 18px; display: block;
+                 letter-spacing: -.018em; line-height: 1.3; margin-bottom: 3px; }
+    /* One number gets the oversized treatment — the whole SDK, gzipped. The rest
+       stay pills, so the band still reads as a frame around Meridian, not a pitch. */
+    .gp-stat { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px;
+               padding-left: 26px; border-left: 1px solid rgba(255,255,255,.12); }
+    .gp-stat .n { display: flex; align-items: baseline; gap: 7px; }
+    .gp-stat b { font-size: 42px; font-weight: 600; line-height: 1; letter-spacing: -.035em;
+                 color: #EDEDEF; font-variant-numeric: tabular-nums; }
+    .gp-stat i { font-style: normal; font-size: 15px; font-weight: 600; color: #9AC0FF; }
+    .gp-stat .lbl { font-size: 10.5px; line-height: 1.35; color: #9A9BA3;
+                    text-transform: uppercase; letter-spacing: .07em; white-space: nowrap; }
     .gp-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 13px 0 0; }
     .gp-chips span { font-size: 11.5px; line-height: 1; color: #C9CAD1; padding: 6px 10px;
                      border: 1px solid rgba(255,255,255,.14); border-radius: 999px;
                      font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .gp-chips span.lead { color: #EDEDEF; border-color: rgba(91,141,239,.55); background: rgba(91,141,239,.12); }
     .gp-actions { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 9px; }
     .gp-btn { display: inline-block; background: #3B6FE0; color: #fff; font-size: 13.5px;
               font-weight: 600; border-radius: 6px; padding: 10px 17px; text-decoration: none;
@@ -330,6 +340,10 @@
     @media (max-width: 760px) {
       .gp-hero-in { padding: 18px 16px 16px; gap: 14px; }
       .gp-lede { font-size: 13px; }
+      .gp-lede b { font-size: 16.5px; }
+      .gp-stat { flex: 1 1 100%; padding-left: 0; border-left: none;
+                 flex-direction: row; align-items: baseline; gap: 12px; }
+      .gp-stat b { font-size: 34px; }
       .gp-actions { flex: 1 1 100%; flex-direction: row; align-items: center;
                     justify-content: flex-start; flex-wrap: wrap; gap: 12px; }
       .gp-hint { text-align: left; }
@@ -341,6 +355,9 @@
       .gp-wordmark svg { width: 26px; height: 26px; }
       .gp-wordmark b { font-size: 15px; }
       .gp-lede { font-size: 12.8px; margin-top: 8px; }
+      .gp-lede b { font-size: 15.5px; }
+      .gp-stat b { font-size: 30px; }
+      .gp-stat .lbl { white-space: normal; }
       .gp-lede-more, .gp-hint .gp-keys { display: none; }
       .gp-chips { margin-top: 11px; gap: 6px; }
       .gp-chips span { font-size: 11px; padding: 5px 9px; }
@@ -400,16 +417,18 @@
           </svg>
           <b>GLASSPANE</b>
         </a>
-        <p class="gp-lede"><b>The SDK is running on this page right now.</b> Open your DevTools console
-          and watch your own clicks, page loads and Web Vitals become OpenTelemetry.<span class="gp-lede-more">
-          The storefront below is Meridian, a demo shop; GLASSPANE is the browser RUM SDK instrumenting
-          it for SigNoz.</span></p>
+        <p class="gp-lede"><b>The SDK is running on this page right now.</b> Open DevTools and watch
+          your clicks, page loads and Web Vitals become OpenTelemetry.<span class="gp-lede-more">
+          The storefront below is Meridian, a demo shop GLASSPANE is instrumenting for SigNoz.</span></p>
         <div class="gp-chips">
-          <span class="lead">9.89 KB gz &middot; gate &le; 15</span>
           <span>92 offline tests</span>
           <span>3 browser engines verified</span>
           <span>OTLP-native &middot; MIT</span>
         </div>
+      </div>
+      <div class="gp-stat">
+        <span class="n"><b>9.89</b><i>KB gz</i></span>
+        <span class="lbl">the whole SDK &middot; gate &le; 15 KB</span>
       </div>
       <div class="gp-actions">
         <a class="gp-btn" id="gp-hero-github" href="https://github.com/vinayaksonthalia/glasspane" target="_blank" rel="noopener">GitHub &rarr;</a>
@@ -543,16 +562,16 @@
       <span>Instrumented by GLASSPANE — one script tag, finger to database.</span>
     </div></div>
   </footer>
-  <div class="family-bar">
-    <span class="fam-label">Part of a three-tool family —</span>
-    <a href="https://vinayaksonthalia.github.io/glasspane/">GLASSPANE</a>
-    <span class="fam-dot">·</span>
-    <a href="https://vinayaksonthalia.github.io/argus/">ARGUS demo</a>
-    <span class="fam-sub">(<a href="https://github.com/vinayaksonthalia/argus">repo</a>)</span>
-    <span class="fam-dot">·</span>
-    <a href="https://vinayaksonthalia.github.io/telelens/">TELELENS demo</a>
-    <span class="fam-sub">(<a href="https://github.com/vinayaksonthalia/telelens">repo</a>)</span>
-    <span class="fam-note">Static export — open DevTools to watch telemetry; checkout is simulated (no backend on Pages).</span>
+  <div class="family">
+    <p class="fam-row">
+      <a class="fam fam-argus" href="https://vinayaksonthalia.github.io/argus/">ARGUS</a>
+      <span class="fam-sep" aria-hidden="true">·</span>
+      <span class="fam fam-glasspane" aria-current="page">GLASSPANE</span>
+      <span class="fam-sep" aria-hidden="true">·</span>
+      <a class="fam fam-telelens" href="https://vinayaksonthalia.github.io/telelens/">TELELENS</a>
+    </p>
+    <p class="fam-tag">Three tools for self-hosted SigNoz — investigate the incident, watch the real browser, price the waste.</p>
+    <p class="fam-note">Static export — open DevTools to watch telemetry; checkout is simulated (no backend on Pages).</p>
   </div>
 
   <div class="modal-overlay" id="order-modal" hidden>
