@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -36,10 +37,28 @@ func envOr(key, def string) string {
 	return def
 }
 
+// envFloat reads a numeric env var, warning and falling back to def when the
+// value is set but unparsable -- a typo in a deployment env should be visible,
+// not silently disable a limit.
+func envFloat(logger *slog.Logger, key string, def float64) float64 {
+	v := os.Getenv(key)
+	if v == "" {
+		return def
+	}
+	f, err := strconv.ParseFloat(v, 64)
+	if err != nil {
+		logger.Warn("ignoring unparsable env value", "key", key, "value", v, "using", def)
+		return def
+	}
+	return f
+}
+
 type server struct {
 	store       *Store
 	upstream    string // OTLP base URL; "-" means print payloads to stdout
 	uploadToken string // optional bearer token gating /api/sourcemaps/upload
+	corsOrigins []string
+	limiter     *rateLimiter // nil disables rate limiting
 	client      *http.Client
 	stdout      io.Writer
 	logger      *slog.Logger
@@ -47,11 +66,12 @@ type server struct {
 
 func newServer(store *Store, upstream string, logger *slog.Logger) *server {
 	return &server{
-		store:    store,
-		upstream: strings.TrimRight(upstream, "/"),
-		client:   &http.Client{Timeout: 10 * time.Second},
-		stdout:   os.Stdout,
-		logger:   logger,
+		store:       store,
+		upstream:    strings.TrimRight(upstream, "/"),
+		corsOrigins: []string{"*"},
+		client:      &http.Client{Timeout: 10 * time.Second},
+		stdout:      os.Stdout,
+		logger:      logger,
 	}
 }
 
@@ -59,19 +79,90 @@ func (s *server) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealthz)
 	mux.HandleFunc("POST /api/sourcemaps/upload", s.handleUpload)
+	mux.HandleFunc("POST /api/symbolicate", s.handleSymbolicate)
 	mux.HandleFunc("POST /v1/logs", s.handleLogs)
-	return withCORS(mux)
+	return s.withCORS(mux)
 }
 
-// withCORS adds permissive CORS headers to every response and short-circuits
-// preflight OPTIONS requests (browsers may post directly in demos).
-func withCORS(next http.Handler) http.Handler {
+// parseOrigins splits the GLASSPANE_CORS_ORIGINS value. Empty means "*", which
+// is the historical (fully permissive) behavior.
+func parseOrigins(v string) []string {
+	var out []string
+	for _, p := range strings.Split(v, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	if len(out) == 0 {
+		return []string{"*"}
+	}
+	return out
+}
+
+// originAllowed reports whether origin is permitted, returning the value to
+// echo in Access-Control-Allow-Origin.
+//
+// Entries are matched exactly, except that a trailing ":*" wildcards the port
+// ("http://localhost:*" matches http://localhost:3000 and bare http://localhost).
+// A literal "*" allows everything.
+func originAllowed(allowed []string, origin string) (string, bool) {
+	for _, a := range allowed {
+		if a == "*" {
+			return "*", true
+		}
+		if strings.EqualFold(a, origin) {
+			return origin, true
+		}
+		host, ok := strings.CutSuffix(a, ":*")
+		if !ok || host == "" {
+			continue
+		}
+		if strings.EqualFold(host, origin) { // no port at all
+			return origin, true
+		}
+		rest, ok := cutPrefixFold(origin, host+":")
+		if !ok || rest == "" {
+			continue
+		}
+		if isAllDigits(rest) { // host:<port>
+			return origin, true
+		}
+	}
+	return "", false
+}
+
+func cutPrefixFold(s, prefix string) (string, bool) {
+	if len(s) < len(prefix) || !strings.EqualFold(s[:len(prefix)], prefix) {
+		return "", false
+	}
+	return s[len(prefix):], true
+}
+
+func isAllDigits(s string) bool {
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// withCORS adds CORS headers for allowed origins and short-circuits preflight
+// OPTIONS requests (browsers may post directly in demos). Origins outside the
+// allowlist simply get no Access-Control-Allow-Origin header, which is what
+// makes the browser refuse the response.
+func (s *server) withCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Access-Control-Allow-Origin", "*")
-		h.Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-		h.Set("Access-Control-Allow-Headers", "*")
-		h.Set("Access-Control-Max-Age", "86400")
+		if val, ok := originAllowed(s.corsOrigins, r.Header.Get("Origin")); ok {
+			h.Set("Access-Control-Allow-Origin", val)
+			if val != "*" {
+				h.Add("Vary", "Origin") // the response now differs per origin
+			}
+			h.Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			h.Set("Access-Control-Allow-Headers", "*")
+			h.Set("Access-Control-Max-Age", "86400")
+		}
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -139,6 +230,72 @@ func (s *server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		stored++
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"stored": stored})
+}
+
+// maxSymbolicateBody caps /api/symbolicate request bodies. Stacks are small;
+// anything larger is a mistake or an attack.
+const maxSymbolicateBody = 256 << 10
+
+type symbolicateRequest struct {
+	Service string `json:"service"`
+	Release string `json:"release"`
+	Type    string `json:"type"` // exception.type, only used for the group id
+	Stack   string `json:"stack"`
+}
+
+type symbolicateResponse struct {
+	Stack    string `json:"stack"`
+	Resolved bool   `json:"resolved"`
+	TopFrame string `json:"topFrame"`
+	Group    string `json:"group"`
+}
+
+// handleSymbolicate symbolicates one stack and RETURNS the result to the
+// caller, rather than forwarding it upstream like /v1/logs does. That is the
+// difference that lets a browser show a resolved frame in its own UI.
+//
+// It is read-only: it can only resolve against sourcemaps already in the store,
+// and stores nothing. On a public deployment this is the one endpoint served
+// without a credential, hence the rate limit.
+//
+// The response is JSON and carries source paths and identifiers copied out of
+// the sourcemap. Callers must escape it on render -- the shipped drawer builds
+// every node with textContent, never innerHTML.
+func (s *server) handleSymbolicate(w http.ResponseWriter, r *http.Request) {
+	if s.limiter != nil && !s.limiter.allow(s.limiter.clientIP(r)) {
+		w.Header().Set("Retry-After", "60")
+		writeJSON(w, http.StatusTooManyRequests, map[string]any{
+			"error": "rate limit exceeded — this endpoint is capped per client; retry shortly",
+		})
+		return
+	}
+
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxSymbolicateBody+1))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "read body: " + err.Error()})
+		return
+	}
+	if len(body) > maxSymbolicateBody {
+		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]any{"error": "stack too large"})
+		return
+	}
+	var req symbolicateRequest
+	if err := json.Unmarshal(body, &req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid JSON: " + err.Error()})
+		return
+	}
+	if strings.TrimSpace(req.Stack) == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "field 'stack' is required"})
+		return
+	}
+
+	res := Symbolicate(s.store, req.Service, req.Release, req.Stack)
+	writeJSON(w, http.StatusOK, symbolicateResponse{
+		Stack:    res.Stack,
+		Resolved: res.Resolved,
+		TopFrame: res.TopFrame,
+		Group:    Fingerprint(req.Type, res.TopFrame),
+	})
 }
 
 // handleLogs accepts OTLP/HTTP JSON logs, symbolicates exception stacktraces
@@ -247,10 +404,20 @@ func main() {
 
 	srv := newServer(store, upstream, logger)
 	srv.uploadToken = os.Getenv("GLASSPANE_UPLOAD_TOKEN")
+	srv.corsOrigins = parseOrigins(os.Getenv("GLASSPANE_CORS_ORIGINS"))
+
+	// Rate limiting applies to /api/symbolicate only. Off by default so a local
+	// or trusted-network run behaves exactly as before; a public deployment sets
+	// GLASSPANE_RATE_LIMIT_PER_MIN (see the Space's Dockerfile).
+	perMin := envFloat(logger, "GLASSPANE_RATE_LIMIT_PER_MIN", 0)
+	burst := envFloat(logger, "GLASSPANE_RATE_LIMIT_BURST", 2*perMin)
+	srv.limiter = newRateLimiter(perMin, burst, os.Getenv("GLASSPANE_TRUST_PROXY") == "1")
+
 	addr := ":" + port
 	logger.Info("glasspane symbolicator listening", "addr", addr,
 		"store", storeDir, "upstream", upstream, "maps", store.Count(),
-		"upload_auth", srv.uploadToken != "")
+		"upload_auth", srv.uploadToken != "", "cors_origins", strings.Join(srv.corsOrigins, ","),
+		"rate_limit_per_min", perMin)
 	if store.Count() == 0 {
 		logger.Warn("no sourcemaps loaded — errors will pass through UNSYMBOLICATED "+
 			"(stack.symbolicated=false) until you upload maps",

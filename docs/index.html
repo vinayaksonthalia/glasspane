@@ -504,6 +504,9 @@
     .gp-tp-chips span.good { color: var(--gp-good); }
     .gp-tp-note { margin: 7px 0 0 61px; font-size: 10px; line-height: 1.55; color: var(--gp-dim);
                   border-left: 2px solid var(--gp-bad); padding-left: 9px; }
+    /* A note the symbolicator answered: the rule turns from "unresolved" red to
+       the instrument's own colour, because the frame is now readable. */
+    .gp-tp-note-live { border-left-color: var(--gp-good); color: var(--gp-ink); }
     .gp-tp-c-span { color: var(--gp-data); } .gp-tp-c-http { color: var(--gp-data-lift); }
     .gp-tp-c-event { color: var(--gp-good); } .gp-tp-c-error { color: var(--gp-bad); }
     .gp-tp-c-vital { color: var(--gp-warn); } .gp-tp-c-metric { color: var(--gp-dim); }
@@ -911,6 +914,11 @@
     var pending = [];
     var stream = { pending: pending, sink: null };
     window.__gpStream = stream;
+    /* The page's own fetch, captured BEFORE the SDK wraps it. The drawer uses
+       this one to ask the symbolicator about an error, so that request stays
+       out of the telemetry it is displaying — otherwise every error would spawn
+       an HTTP span for the lookup that explains it. */
+    stream.rawFetch = typeof window.fetch === "function" ? window.fetch.bind(window) : null;
     var orig = console.log;
     console.log = function () {
       try {
@@ -997,6 +1005,10 @@
     var stream = window.__gpStream;
     var panel = document.getElementById("gp-tp");
     if (!stream || !panel) return;
+    /* Live symbolication target — baked in by build.js. "" = none wired. */
+    var SYM_URL = "";
+    var SYM_SVC = "meridian-web";
+    var SYM_REL = "1.4.2";
     var toggle = document.getElementById("gp-tp-toggle");
     var closeBtn = document.getElementById("gp-tp-close");
     var list = document.getElementById("gp-tp-stream");
@@ -1111,9 +1123,10 @@
       (body.resourceLogs || []).forEach(function (rl) {
         (rl.scopeLogs || []).forEach(function (sl) {
           (sl.logRecords || []).forEach(function (lr) {
-            var a = attrs(lr.attributes), chips = [], note = "";
+            var a = attrs(lr.attributes), chips = [], note = "", sym = null;
             var msg = String((lr.body && lr.body.stringValue) || "").replace(/^Uncaught\s+/, "");
-            var type = String(a["exception.type"] || "");
+            var rawType = String(a["exception.type"] || "");
+            var type = rawType;
             if (type && msg.indexOf(type) === 0) type = ""; // "TypeError: TypeError: …"
             var stack = String(a["exception.stacktrace"] || "");
             var frame = stack.split("\n")[1] || stack.split("\n")[0] || "";
@@ -1121,14 +1134,18 @@
             if (a["page.route"]) chips.push({ t: "route " + a["page.route"] });
             if (a["session.id"]) chips.push({ t: "session " + cut(a["session.id"], 8) });
             if (/\.min\.js/.test(stack) || /\.min\.js/.test(String(a["code.filepath"] || ""))) {
-              note = "Minified frame \u2014 this static page has no symbolicator running. " +
-                     "The GLASSPANE symbolicator resolves it to renderItems (src/cartlist.js:7:22) " +
-                     "from the uploaded sourcemap; see the repo.";
+              note = SYM_URL
+                ? "Minified frame \u2014 asking the symbolicator to resolve it\u2026"
+                : "Minified frame \u2014 this static page has no symbolicator running. " +
+                  "The GLASSPANE symbolicator resolves it to renderItems (src/cartlist.js:7:22) " +
+                  "from the uploaded sourcemap; see the repo.";
+              // Only ask when there is a stack to ask about.
+              if (SYM_URL && stack) sym = { service: SYM_SVC, release: SYM_REL, type: rawType, stack: stack };
             }
             rows.push({ t: toMs(lr.timeUnixNano), kind: "error",
                         badge: (lr.severityText || "log").toLowerCase(),
                         name: (type ? type + ": " : "") + msg,
-                        chips: chips, note: note, a: a });
+                        chips: chips, note: note, sym: sym, a: a });
           });
         });
       });
@@ -1180,8 +1197,55 @@
         row.chips.forEach(function (c) { cs.appendChild(el("span", c.c || "", c.t)); });
         wrap.appendChild(cs);
       }
-      if (row.note) wrap.appendChild(el("p", "gp-tp-note", row.note));
+      if (row.note) {
+        var noteEl = el("p", "gp-tp-note", row.note);
+        wrap.appendChild(noteEl);
+        if (row.sym) symbolicate(row.sym, noteEl);
+      }
       return wrap;
+    }
+
+    /* Ask the symbolicator to resolve a minified stack and, only if it answers
+       with a resolved frame, replace the note with that frame.
+
+       Every failure path deliberately leaves the existing note alone: no
+       symbolicator, a network error, a 429, a 200 with resolved:false — the
+       page then still says it cannot resolve the frame, which is true. The
+       frame shown is only ever one the service returned.
+
+       Uses the pre-SDK fetch so the lookup is not itself instrumented, and
+       renders through textContent, never innerHTML. */
+    function symbolicate(req, noteEl) {
+      var doFetch = stream.rawFetch || (typeof fetch === "function" ? fetch : null);
+      if (!doFetch) return;
+      var ctrl = null, timer = null;
+      try { ctrl = new AbortController(); } catch (e) { /* older browsers: no timeout */ }
+      var opts = { method: "POST", headers: { "Content-Type": "application/json" },
+                   body: JSON.stringify(req) };
+      if (ctrl) {
+        opts.signal = ctrl.signal;
+        timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 6000);
+      }
+      doFetch(SYM_URL, opts).then(function (r) {
+        if (!r.ok) throw new Error("symbolicator " + r.status);
+        return r.json();
+      }).then(function (d) {
+        if (timer) clearTimeout(timer);
+        if (!d || !d.resolved || !d.topFrame) {
+          noteEl.textContent = "Minified frame \u2014 the symbolicator has no sourcemap for this " +
+                               "build, so the frame stays minified.";
+          return;
+        }
+        noteEl.textContent = "Symbolicated live \u2014 " +
+          String(d.topFrame).replace(/^at\s+/, "") +
+          " \u00b7 resolved by the GLASSPANE symbolicator from this build's sourcemap.";
+        noteEl.className = "gp-tp-note gp-tp-note-live";
+      }).catch(function () {
+        if (timer) clearTimeout(timer);
+        noteEl.textContent = "Minified frame \u2014 the symbolicator did not answer, so the frame " +
+                             "stays minified. Running it resolves this to " +
+                             "renderItems (src/cartlist.js:7:22) from the uploaded sourcemap.";
+      });
     }
     function markSteps(row) {
       var done = null;

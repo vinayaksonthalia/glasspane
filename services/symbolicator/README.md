@@ -24,6 +24,10 @@ go run .
 | `GLASSPANE_STORE_DIR` | `./store` | Sourcemap storage directory (resolved to an absolute path and logged at startup) |
 | `GLASSPANE_UPSTREAM_OTLP` | `http://localhost:4318` | OTLP base URL to re-emit to (`POST <upstream>/v1/logs`). Set to `-` to print payloads to stdout instead (offline mode). |
 | `GLASSPANE_UPLOAD_TOKEN` | *(unset)* | If set, `POST /api/sourcemaps/upload` requires `Authorization: Bearer <token>`. Unset = open uploads (demo mode). |
+| `GLASSPANE_CORS_ORIGINS` | `*` | Comma-separated allowed origins. A trailing `:*` wildcards the port (`http://localhost:*`). Origins outside the list get no `Access-Control-Allow-Origin` header at all. |
+| `GLASSPANE_RATE_LIMIT_PER_MIN` | `0` (off) | Sustained requests/minute per client for `POST /api/symbolicate`. Other routes are never limited. |
+| `GLASSPANE_RATE_LIMIT_BURST` | `2 ×` the per-minute rate | Bucket size, i.e. how many requests may arrive at once. |
+| `GLASSPANE_TRUST_PROXY` | *(unset)* | `1` identifies clients by `X-Forwarded-For` instead of the socket address. Required for per-visitor limiting behind a proxy — and spoofable, see below. |
 
 Sourcemaps are persisted at `store/<service>/<release>/<file>.map` and
 re-indexed at startup, so restarts keep maps. **The default store dir is
@@ -31,8 +35,9 @@ relative to the working directory** — start the service from a different
 directory and it will (correctly but confusingly) see zero maps; the startup
 log prints the absolute store path and WARNs when the store is empty
 ("errors will pass through unsymbolicated"). Set `GLASSPANE_STORE_DIR` to pin
-it. All endpoints answer permissive CORS (including `OPTIONS` preflight), so a
-browser can post directly in demos.
+it. All endpoints answer CORS (including `OPTIONS` preflight) so a browser can
+post directly in demos; by default that is the wildcard `*`, which
+`GLASSPANE_CORS_ORIGINS` narrows.
 
 ## Trust model (read before deploying anywhere real)
 
@@ -42,13 +47,21 @@ This service is designed to run **inside your perimeter, in front of nothing**:
   multipart posts — set `GLASSPANE_UPLOAD_TOKEN` (and have CI send
   `Authorization: Bearer …`, supported by the `glasspane` CLI via standard
   fetch headers) or gate it behind your ingress before exposing it.
-- CORS is wildcard (`*`) on every route so demo pages can post logs directly.
-  That is a demo affordance, not a production posture.
+- CORS defaults to wildcard (`*`) on every route so demo pages can post logs
+  directly. That is a demo affordance, not a production posture — set
+  `GLASSPANE_CORS_ORIGINS` to the origins you actually serve.
 - `/v1/logs` accepts telemetry from anyone who can reach it, exactly like a
   bare OTLP collector port — apply the same network placement you give your
-  collector.
-- There is no rate limiting; sourcemaps parse into process memory (no
-  eviction).
+  collector. It is deliberately **not** rate limited: dropping telemetry to
+  shed load defeats the purpose of collecting it.
+- Rate limiting is off by default and, when enabled, covers `/api/symbolicate`
+  only. It is an in-process token bucket: a restart forgives everyone, and each
+  replica keeps its own buckets. It blunts a hot loop, not a distributed flood.
+- Behind a proxy every request arrives from the proxy's address, so per-client
+  limiting needs `GLASSPANE_TRUST_PROXY=1` — which trusts a header the client
+  sets. A determined caller can rotate `X-Forwarded-For` and sidestep the
+  limit. Treat the limiter as a courtesy, never as a security control.
+- Sourcemaps parse into process memory (no eviction).
 
 ## API
 
@@ -77,6 +90,42 @@ names (path separators, `..`), or an unparsable sourcemap.
 The lookup key strips the trailing `.map`: uploading `bundle.min.js.map`
 serves stack frames whose script URL basename is `bundle.min.js` (query
 strings and fragments on the URL are ignored).
+
+### `POST /api/symbolicate`
+
+Symbolicates one stack and **returns the result to the caller** instead of
+forwarding it upstream — the difference that lets a page show a resolved frame
+in its own UI.
+
+```sh
+curl -X POST http://localhost:4319/api/symbolicate \
+     -H 'Content-Type: application/json' \
+     -d '{"service":"meridian-web","release":"1.4.2","type":"TypeError",
+          "stack":"TypeError: e.map is not a function\n    at L (/shop.min.js:1:29)\n    at P (/shop.min.js:1:222)"}'
+```
+
+```json
+{
+  "stack": "TypeError: e.map is not a function\n    at renderItems (src/cartlist.js:7:22)\n    at P (src/cartlist.js:15:10)",
+  "resolved": true,
+  "topFrame": "at renderItems (src/cartlist.js:7:22)",
+  "group": "f5ce2f7870b8e7cf"
+}
+```
+
+Only `stack` is required. `service`/`release` select the sourcemap; `type` only
+feeds the `group` fingerprint. Resolution is identical to `/v1/logs` — same
+parser, same caller-frame naming.
+
+The endpoint is **read-only**: it resolves against maps already in the store and
+writes nothing. An unknown `service`/`release` is not an error — the stack comes
+back unchanged with `"resolved": false`.
+
+`400` on malformed JSON or a missing stack, `413` above 256 KB, `429` when rate
+limited (with `Retry-After`).
+
+> The response carries source paths and identifiers read out of a sourcemap.
+> Escape it on render. The shipped drawer builds every node with `textContent`.
 
 ### `POST /v1/logs`
 
