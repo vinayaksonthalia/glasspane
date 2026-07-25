@@ -52,115 +52,175 @@ const productLiteral = (await readFile(resolve(here, "server.js"), "utf8")).matc
 if (!productLiteral) throw new Error("docs export: could not find `const PRODUCTS = [...]` in server.js");
 const PRODUCTS = new Function(`return ${productLiteral[1]}`)();
 
-/* GLASSPANE hero band (Pages only). Brand tokens: canvas #0A0B0D, text #EDEDEF,
-   secondary #9A9BA3, single accent indigo #5B8DEF (assets/brand/README.md). */
-const GP_HERO_CSS = `
-    /* ---------- GLASSPANE hero (static export only) ---------- */
-    .gp-hero { background: #0A0B0D; color: #EDEDEF; border-bottom: 1px solid rgba(255,255,255,.10); }
-    .gp-hero-in { max-width: 1120px; margin: 0 auto; padding: 22px 24px 20px;
-                  display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
-    .gp-hero-copy { flex: 1 1 460px; min-width: 0; }
-    .gp-wordmark { display: inline-flex; align-items: center; gap: 10px; color: #EDEDEF;
-                   text-decoration: none; }
-    .gp-wordmark svg { width: 30px; height: 30px; display: block; }
-    .gp-wordmark b { font-size: 17px; font-weight: 600; letter-spacing: .17em; }
-    .gp-lede { margin: 9px 0 0; font-size: 14px; line-height: 1.5; color: #C9CAD1; max-width: 68ch; }
-    .gp-lede b { color: #EDEDEF; font-weight: 600; font-size: 18px; display: block;
-                 letter-spacing: -.018em; line-height: 1.3; margin-bottom: 3px; }
-    /* One number gets the oversized treatment — the whole SDK, gzipped. The rest
-       stay pills, so the band still reads as a frame around Meridian, not a pitch. */
-    .gp-stat { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px;
-               padding-left: 26px; border-left: 1px solid rgba(255,255,255,.12); }
-    .gp-stat .n { display: flex; align-items: baseline; gap: 7px; }
-    .gp-stat b { font-size: 42px; font-weight: 600; line-height: 1; letter-spacing: -.035em;
-                 color: #EDEDEF; font-variant-numeric: tabular-nums; }
-    .gp-stat i { font-style: normal; font-size: 15px; font-weight: 600; color: #9AC0FF; }
-    .gp-stat .lbl { font-size: 10.5px; line-height: 1.35; color: #9A9BA3;
-                    text-transform: uppercase; letter-spacing: .07em; white-space: nowrap; }
-    .gp-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 13px 0 0; }
-    .gp-chips span { font-size: 11.5px; line-height: 1; color: #C9CAD1; padding: 6px 10px;
-                     border: 1px solid rgba(255,255,255,.14); border-radius: 999px;
-                     font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .gp-actions { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 9px; }
-    .gp-btn { display: inline-block; background: #3B6FE0; color: #fff; font-size: 13.5px;
-              font-weight: 600; border-radius: 6px; padding: 10px 17px; text-decoration: none;
-              border: 1px solid #3B6FE0; }
-    .gp-btn:hover { filter: brightness(1.1); }
-    .gp-btn.ghost { background: transparent; color: #C9CAD1; border-color: rgba(255,255,255,.16); }
-    .gp-btn.ghost:hover { color: #EDEDEF; filter: none; border-color: rgba(255,255,255,.3); }
-    .gp-hint { font-size: 11.5px; color: #9A9BA3; text-align: right; }
-    .gp-hint kbd { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #C9CAD1;
-                   border: 1px solid rgba(255,255,255,.16); border-radius: 4px; padding: 1px 5px; }
-    .gp-hero :focus-visible { outline: 2px solid #9AC0FF; outline-offset: 3px; }
-    @media (max-width: 760px) {
-      .gp-hero-in { padding: 18px 16px 16px; gap: 14px; }
-      .gp-lede { font-size: 13px; }
-      .gp-lede b { font-size: 16.5px; }
-      .gp-stat { flex: 1 1 100%; padding-left: 0; border-left: none;
-                 flex-direction: row; align-items: baseline; gap: 12px; }
-      .gp-stat b { font-size: 34px; }
-      .gp-actions { flex: 1 1 100%; flex-direction: row; align-items: center;
-                    justify-content: flex-start; flex-wrap: wrap; gap: 12px; }
-      .gp-hint { text-align: left; }
+/* ---------------------------------------------------------------------------
+ * GLASSPANE chrome tokens (static export only).
+ *
+ * The page is two worlds and the whole skin exists to keep them apart: Meridian
+ * is the specimen — warm cream, sans, rounded — and it is NOT touched by any
+ * token below. GLASSPANE is the instrument looking at it: glass, monospace,
+ * square corners, one accent. Every GLASSPANE surface (rail, readout drawer,
+ * tour card) reads exclusively from --gp-*, which is what makes a theme toggle
+ * possible without the storefront so much as flickering.
+ *
+ * Two themes, both measured against the surface each token actually lands on
+ * (the glass composited over Meridian's #FAF9F7 paper, not over pure black):
+ *   dark glass  #232428 effective — ink 15.7:1 · dim 6.0:1 · faint 4.5:1 · data 5.1:1
+ *   light glass #DDE0E8 effective — ink 13.7:1 · dim 6.0:1 · faint 4.5:1 · data 4.6:1
+ * ------------------------------------------------------------------------- */
+const GP_TOKENS_CSS = `
+    /* ---------- GLASSPANE chrome tokens (static export only) ---------- */
+    :root {
+      --gp-glass: rgba(12,13,17,.90); --gp-glass-solid: #17181C;
+      --gp-ink: #ECEDF1; --gp-dim: #A0A2AB; --gp-faint: #8A8C95;
+      --gp-rule: rgba(255,255,255,.13); --gp-rule-soft: rgba(255,255,255,.07);
+      --gp-data: #5B8DEF; --gp-data-lift: #9AC0FF;
+      --gp-bad: #FF6369; --gp-warn: #F5A623; --gp-good: #3DD68C;
+      --gp-wash: rgba(255,255,255,.05);
     }
-    /* phones: the band must introduce the product without burying the demo below
-       the fold — trim the second sentence and the keyboard hint, keep the numbers */
-    @media (max-width: 560px) {
-      .gp-hero-in { padding: 15px 16px 14px; gap: 12px; }
-      .gp-wordmark svg { width: 26px; height: 26px; }
-      .gp-wordmark b { font-size: 15px; }
-      .gp-lede { font-size: 12.8px; margin-top: 8px; }
-      .gp-lede b { font-size: 15.5px; }
-      .gp-stat b { font-size: 30px; }
-      .gp-stat .lbl { white-space: normal; }
-      .gp-lede-more, .gp-hint .gp-keys { display: none; }
-      .gp-chips { margin-top: 11px; gap: 6px; }
-      .gp-chips span { font-size: 11px; padding: 5px 9px; }
-      .gp-btn { padding: 9px 15px; font-size: 13px; }
+    /* A visitor whose OS says "light" gets the light instrument unless they say
+       otherwise in the rail; dark glass is the default everywhere else. */
+    @media (prefers-color-scheme: light) {
+      :root:not([data-gp-theme]) {
+        --gp-glass: rgba(219,222,230,.92); --gp-glass-solid: #DDE0E8;
+        --gp-ink: #16181D; --gp-dim: #4E515A; --gp-faint: #61646E;
+        --gp-rule: rgba(20,22,28,.17); --gp-rule-soft: rgba(20,22,28,.09);
+        --gp-data: #2E5FBF; --gp-data-lift: #24509F;
+        --gp-bad: #B4292E; --gp-warn: #7A5406; --gp-good: #12653E;
+        --gp-wash: rgba(20,22,28,.045);
+      }
+    }
+    :root[data-gp-theme="light"] {
+      --gp-glass: rgba(219,222,230,.92); --gp-glass-solid: #DDE0E8;
+      --gp-ink: #16181D; --gp-dim: #4E515A; --gp-faint: #61646E;
+      --gp-rule: rgba(20,22,28,.17); --gp-rule-soft: rgba(20,22,28,.09);
+      --gp-data: #2E5FBF; --gp-data-lift: #24509F;
+      --gp-bad: #B4292E; --gp-warn: #7A5406; --gp-good: #12653E;
+      --gp-wash: rgba(20,22,28,.045);
+    }
+    /* Glass is a material, not a colour: where the browser can't blur, the
+       surface goes solid rather than translucent, so contrast never degrades. */
+    @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+      :root { --gp-glass: var(--gp-glass-solid); }
     }
 `;
 
-const GP_HERO_HTML = `  <!-- GLASSPANE hero band — static-export delta (GENERATED by apps/demo-webshop/build.js).
-       On GitHub Pages this demo doubles as the product's landing page, so GLASSPANE has to
-       introduce itself above Meridian's own storefront chrome. -->
-  <header class="gp-hero">
-    <div class="gp-hero-in">
-      <div class="gp-hero-copy">
-        <a class="gp-wordmark" href="https://github.com/vinayaksonthalia/glasspane" aria-label="GLASSPANE — browser RUM for SigNoz">
-          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" focusable="false">
-            <defs><linearGradient id="gp-hero-ray" x1="14" y1="29" x2="50" y2="35" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stop-color="#5B8DEF"/><stop offset="1" stop-color="#9AC0FF"/></linearGradient></defs>
-            <rect x="14" y="16" width="36" height="32" rx="7" fill="#5B8DEF" fill-opacity="0.1" stroke="#5B8DEF" stroke-width="4"/>
-            <path d="M19.5 26 L19.5 21.5 A2 2 0 0 1 21.5 19.5 L26 19.5" stroke="#9AC0FF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.8"/>
-            <path d="M4 23 L14 29" stroke="#5B8DEF" stroke-width="3.5" stroke-linecap="round" opacity="0.4"/>
-            <path d="M50 35 L60 41" stroke="#5B8DEF" stroke-width="3.5" stroke-linecap="round" opacity="0.4"/>
-            <path d="M14 29 L50 35" stroke="url(#gp-hero-ray)" stroke-width="4.5" stroke-linecap="round"/>
-            <circle cx="32" cy="32" r="3.6" fill="#9AC0FF"/>
-          </svg>
-          <b>GLASSPANE</b>
-        </a>
-        <p class="gp-lede"><b>The SDK is running on this page right now.</b> Your clicks, page loads
-          and Web Vitals become OpenTelemetry &mdash; watch them stream in the live panel.<span class="gp-lede-more">
-          The storefront below is Meridian, a demo shop GLASSPANE is instrumenting for SigNoz.</span></p>
-        <div class="gp-chips">
-          <span>92 offline tests</span>
-          <span>3 browser engines verified</span>
-          <span>OTLP-native &middot; MIT</span>
-        </div>
-      </div>
-      <div class="gp-stat">
-        <span class="n"><b>9.89</b><i>KB gz</i></span>
-        <span class="lbl">the whole SDK &middot; gate &le; 15 KB</span>
-      </div>
-      <div class="gp-actions">
-        <button class="gp-btn gp-live" id="gp-live" type="button"><span class="gp-tp-dot" aria-hidden="true"></span><span>Live telemetry &mdash; <b id="gp-live-n">0</b> events</span></button>
-        <a class="gp-btn ghost" id="gp-hero-github" href="https://github.com/vinayaksonthalia/glasspane" target="_blank" rel="noopener">GitHub &rarr;</a>
-        <p class="gp-hint">Also in your DevTools console<span class="gp-keys"> &mdash; <kbd>F12</kbd> or <kbd>&#8997;&#8984;J</kbd></span></p>
-      </div>
+/* ---------------------------------------------------------------------------
+ * The instrument rail (static export only) — what used to be a marketing hero.
+ *
+ * On GitHub Pages this demo doubles as the product's landing page, so GLASSPANE
+ * still has to say what it is. It says it in one line, in the vernacular of the
+ * thing it is: a microscope stage plate over the specimen. Small-caps mono,
+ * hairlines, one number, no filled buttons, no chips. Everything the old band
+ * carried as decoration now lives in the tour, which is where an explanation
+ * belongs.
+ * ------------------------------------------------------------------------- */
+const GP_RAIL_CSS = `
+    /* ---------- GLASSPANE instrument rail (static export only) ---------- */
+    .gp-rail { position: relative; background: var(--gp-glass); color: var(--gp-ink);
+               -webkit-backdrop-filter: blur(26px) saturate(140%);
+               backdrop-filter: blur(26px) saturate(140%);
+               border-bottom: 1px solid var(--gp-rule);
+               font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    .gp-rail-in { display: flex; align-items: center; gap: 0;
+                  padding: 0 24px; min-height: 52px; }
+    /* Small-caps mono is the whole voice of the chrome: no sans appears anywhere
+       inside a GLASSPANE surface, which is what stops the rail reading as a nav. */
+    .gp-rail b, .gp-rail a, .gp-rail button, .gp-rail span { letter-spacing: .16em;
+              text-transform: uppercase; font-size: 10px; font-weight: 500; line-height: 1; }
+    .gp-name { color: var(--gp-ink); text-decoration: none; letter-spacing: .26em !important;
+               font-weight: 600 !important; white-space: nowrap; }
+    .gp-name:hover { color: var(--gp-data-lift); }
+    .gp-arw { letter-spacing: 0 !important; margin-left: 5px; color: var(--gp-faint); }
+    .gp-name:hover .gp-arw { color: inherit; }
+    .gp-rule { width: 1px; height: 15px; background: var(--gp-rule); flex: 0 0 auto;
+               margin: 0 15px; }
+    .gp-say { color: var(--gp-faint); white-space: nowrap; }
+    /* The one number, set off-axis: it sits between the label and the readout
+       controls rather than centred, and it is the only thing on the rail
+       allowed above 10px. */
+    .gp-num { display: inline-flex; align-items: baseline; gap: 7px; flex: 0 0 auto;
+              margin-left: 20px; }
+    .gp-num b { font-size: 28px !important; font-weight: 500 !important;
+                letter-spacing: -.02em !important; text-transform: none !important;
+                font-variant-numeric: tabular-nums; color: var(--gp-ink); }
+    .gp-num span { color: var(--gp-faint); }
+    .gp-rail-sp { flex: 1 1 auto; min-width: 12px; }
+    .gp-ctl { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+    .gp-link { color: var(--gp-dim); text-decoration: none; background: transparent;
+               border: 0; padding: 8px 10px; cursor: pointer; font-family: inherit;
+               white-space: nowrap; }
+    .gp-link:hover { color: var(--gp-ink); }
+    /* The single boxed control on the rail — outlined, never filled. It is the
+       live count, so the box is a readout window, not a call to action. */
+    .gp-live { display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+               font-family: inherit; background: transparent; color: var(--gp-ink);
+               border: 1px solid var(--gp-rule); border-radius: 0; padding: 8px 11px;
+               white-space: nowrap; }
+    .gp-live:hover { border-color: var(--gp-data); }
+    .gp-live b { color: var(--gp-data-lift); font-variant-numeric: tabular-nums;
+                 letter-spacing: .06em !important; }
+    .gp-theme { width: 30px; height: 28px; padding: 0; display: inline-flex;
+                align-items: center; justify-content: center; }
+    .gp-theme svg { width: 13px; height: 13px; display: block; fill: none;
+                    stroke: currentColor; stroke-width: 1.6; }
+    .gp-rail :focus-visible { outline: 2px solid var(--gp-data-lift); outline-offset: 2px; }
+    /* The tick: when a batch lands, a 1px line sweeps the rail's bottom hairline
+       once. It is the only motion GLASSPANE's chrome ever makes. */
+    .gp-tick { position: absolute; left: 0; bottom: -1px; height: 1px; width: 22%;
+               background: linear-gradient(90deg, transparent, var(--gp-data), transparent);
+               opacity: 0; pointer-events: none; }
+    .gp-tick.on { animation: gp-tick-sweep .62s linear 1; }
+    @keyframes gp-tick-sweep {
+      0% { opacity: 0; transform: translateX(-10%); }
+      18% { opacity: 1; } 82% { opacity: 1; }
+      100% { opacity: 0; transform: translateX(440%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .gp-tick { width: 100%; }
+      .gp-tick.on { animation: gp-tick-blink .5s steps(2, end) 1; }
+      @keyframes gp-tick-blink { 0%, 100% { opacity: 0; } 50% { opacity: .8; } }
+    }
+    /* Narrow: the rail sheds words, never the number and never the readout. */
+    @media (max-width: 1080px) { .gp-say-long { display: none; } }
+    @media (max-width: 860px) {
+      .gp-rail-in { padding: 0 16px; min-height: 48px; }
+      .gp-say, .gp-num + .gp-rule { display: none; }
+      .gp-num { margin-left: 14px; }
+      .gp-num b { font-size: 24px !important; }
+      .gp-link { padding: 8px 7px; }
+    }
+    @media (max-width: 560px) {
+      .gp-rail-in { flex-wrap: wrap; gap: 0 4px; padding: 8px 14px 9px; }
+      .gp-num { margin-left: auto; }
+      .gp-num b { font-size: 21px !important; }
+      .gp-rail-sp { flex-basis: 100%; min-width: 0; height: 7px; }
+      .gp-ctl { flex: 1 1 100%; justify-content: space-between; gap: 4px; }
+    }
+`;
+
+const GP_RAIL_HTML = `  <!-- GLASSPANE instrument rail — static-export delta (GENERATED by apps/demo-webshop/build.js).
+       One line of instrument type over the specimen: what this is, how big it is, and the
+       live readout. The explanation lives in the tour, not in the band. -->
+  <header class="gp-rail">
+    <div class="gp-rail-in">
+      <a class="gp-name" id="gp-hero-github" href="https://github.com/vinayaksonthalia/glasspane" target="_blank" rel="noopener" aria-label="GLASSPANE — browser RUM for SigNoz, on GitHub">GLASSPANE<span class="gp-arw" aria-hidden="true">&#8599;</span></a>
+      <span class="gp-num"><b>9.89</b><span>KB gzipped</span></span>
+      <span class="gp-rule" aria-hidden="true"></span>
+      <span class="gp-say">Observing this page<span class="gp-say-long"> &mdash; every click below becomes telemetry</span></span>
+      <span class="gp-rail-sp" aria-hidden="true"></span>
+      <span class="gp-ctl">
+        <button class="gp-live" id="gp-live" type="button"><span class="gp-tp-dot" aria-hidden="true"></span><span>Live &mdash; <b id="gp-live-n">0</b> events</span></button>
+        <button class="gp-link gp-tour-open" id="gp-tour-start" type="button">What is this?</button>
+        <button class="gp-link gp-theme" id="gp-theme" type="button" aria-pressed="false" aria-label="Use the light instrument theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><path d="M12 5v14" /><path d="M12 5a7 7 0 0 1 0 14z" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </span>
     </div>
+    <span class="gp-tick" id="gp-tick" aria-hidden="true"></span>
   </header>
   <script>
-    // Dogfooding: the hero's own GitHub click is reported through the SDK it advertises.
+    // Dogfooding: the wordmark is the repo link, and its click is reported through
+    // the SDK it advertises.
     (function () {
       var el = document.getElementById("gp-hero-github");
       if (!el) return;
@@ -170,6 +230,49 @@ const GP_HERO_HTML = `  <!-- GLASSPANE hero band — static-export delta (GENERA
         }
       });
     })();
+  </script>
+`;
+
+/* The theme switch. It governs GLASSPANE's chrome only — the storefront below is
+   the specimen and stays its warm cream in both settings, which is the point of
+   scoping every chrome colour to a --gp-* token. Runs in <head> so a returning
+   visitor never sees the default theme flash before their own. */
+const GP_THEME_JS = `  <script>
+  /* GLASSPANE theme switch — GENERATED by apps/demo-webshop/build.js. */
+  (function () {
+    var KEY = "gp-theme";
+    var root = document.documentElement;
+    try {
+      var saved = localStorage.getItem(KEY);
+      if (saved === "light" || saved === "dark") root.setAttribute("data-gp-theme", saved);
+    } catch (e) { /* private mode: fall back to the OS preference */ }
+    function current() {
+      var set = root.getAttribute("data-gp-theme");
+      if (set) return set;
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+        ? "light" : "dark";
+    }
+    function label(btn) {
+      var light = current() === "light";
+      btn.setAttribute("aria-pressed", light ? "true" : "false");
+      btn.setAttribute("aria-label", light
+        ? "Use the dark instrument theme" : "Use the light instrument theme");
+    }
+    document.addEventListener("DOMContentLoaded", function () {
+      var btn = document.getElementById("gp-theme");
+      if (!btn) return;
+      label(btn);
+      btn.addEventListener("click", function () {
+        var next = current() === "light" ? "dark" : "light";
+        root.setAttribute("data-gp-theme", next);
+        try { localStorage.setItem(KEY, next); } catch (e) {}
+        label(btn);
+        if (window.Glasspane && typeof window.Glasspane.track === "function") {
+          window.Glasspane.track("chrome.theme_switch", { "chrome.theme": next });
+        }
+      });
+    });
+  })();
   </script>
 `;
 
@@ -184,121 +287,141 @@ const GP_HERO_HTML = `  <!-- GLASSPANE hero band — static-export delta (GENERA
  * every row is decoded out of the OTLP that the SDK produced, which is why the
  * panel and the DevTools console always agree. The SDK is untouched.
  *
- * Brand tokens (research design system §1.1/§1.2): canvas #0A0B0D, surface
- * #111214, hairline rgba(255,255,255,.08), text #EDEDEF/#9A9BA3/#6C6D75,
- * accent indigo #5B8DEF, severity red #E5484D / amber #F5A623 / green #3DD68C.
+ * Skin: the readout of the instrument. Glass (backdrop-filter over the live
+ * storefront), hairline rules instead of boxes, mono throughout, square corners
+ * everywhere — a measuring surface has no rounded pills on it. Attributes that
+ * used to be chips are now plain mono text separated by rules; colour appears
+ * only where a severity is real. Tokens are the shared --gp-* set above, so the
+ * rail's theme switch carries the readout with it.
  * ------------------------------------------------------------------------- */
 const GP_PANEL_CSS = `
-    /* ---------- GLASSPANE live-telemetry drawer (static export only) ---------- */
+    /* ---------- GLASSPANE live-telemetry readout (static export only) ---------- */
     .gp-tp { position: fixed; z-index: 65; right: 0; top: 0; bottom: 0; width: 396px;
-             background: #0A0B0D; color: #EDEDEF; display: flex; flex-direction: column;
-             border-left: 1px solid rgba(255,255,255,.10);
-             box-shadow: -18px 0 44px rgba(0,0,0,.30);
+             background: var(--gp-glass); color: var(--gp-ink);
+             -webkit-backdrop-filter: blur(26px) saturate(140%);
+             backdrop-filter: blur(26px) saturate(140%);
+             display: flex; flex-direction: column;
+             border-left: 1px solid var(--gp-rule);
+             font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
              transform: translateX(102%); transition: transform .3s cubic-bezier(.4,0,.2,1); }
     .gp-tp[data-open="1"] { transform: none; }
     body.gp-tp-open { padding-right: 396px; }
-    .gp-tp-hd { padding: 14px 15px 12px; border-bottom: 1px solid rgba(255,255,255,.08);
+    .gp-tp-hd { padding: 13px 15px 12px; border-bottom: 1px solid var(--gp-rule);
                 display: flex; align-items: flex-start; gap: 10px; }
-    .gp-tp-hd h2 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em;
-                   display: flex; align-items: center; gap: 8px; color: #EDEDEF; }
-    .gp-tp-dot { width: 7px; height: 7px; border-radius: 50%; background: #3DD68C;
-                 box-shadow: 0 0 0 3px rgba(61,214,140,.16); flex: 0 0 auto; }
-    .gp-tp-hd p { margin: 5px 0 0; font-size: 11.5px; line-height: 1.45; color: #9A9BA3; }
-    .gp-tp-count { font-variant-numeric: tabular-nums; color: #9AC0FF; }
-    .gp-tp-x { margin-left: auto; flex: 0 0 auto; background: transparent; color: #9A9BA3;
-               border: 1px solid rgba(255,255,255,.14); border-radius: 6px; width: 26px;
-               height: 26px; font-size: 15px; line-height: 1; cursor: pointer; padding: 0; }
-    .gp-tp-x:hover { color: #EDEDEF; border-color: rgba(255,255,255,.3); }
-    /* guided loop */
-    .gp-tp-try { padding: 11px 15px 12px; background: #111214;
-                 border-bottom: 1px solid rgba(255,255,255,.08); }
+    .gp-tp-hd h2 { margin: 0; font-size: 10px; font-weight: 600; letter-spacing: .18em;
+                   text-transform: uppercase;
+                   display: flex; align-items: center; gap: 8px; color: var(--gp-ink); }
+    .gp-tp-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gp-good);
+                 box-shadow: 0 0 0 3px color-mix(in srgb, var(--gp-good) 16%, transparent);
+                 flex: 0 0 auto; }
+    .gp-tp-hd p { margin: 7px 0 0; font-size: 11px; line-height: 1.5; color: var(--gp-faint); }
+    .gp-tp-count { font-variant-numeric: tabular-nums; color: var(--gp-data-lift); }
+    .gp-tp-x { margin-left: auto; flex: 0 0 auto; background: transparent; color: var(--gp-faint);
+               border: 1px solid var(--gp-rule); border-radius: 0; width: 24px;
+               height: 24px; font-size: 14px; line-height: 1; cursor: pointer; padding: 0; }
+    .gp-tp-x:hover { color: var(--gp-ink); border-color: var(--gp-data); }
+    /* guided loop — same mechanics, no circles: the step number is just a number */
+    .gp-tp-try { padding: 11px 15px 12px; background: var(--gp-wash);
+                 border-bottom: 1px solid var(--gp-rule); }
     .gp-tp-tryh { display: flex; width: 100%; align-items: center; justify-content: space-between;
                   gap: 10px; margin: 0; padding: 0; background: transparent; border: 0;
                   cursor: pointer; font-family: inherit; font-size: 10px; font-weight: 600;
-                  letter-spacing: .09em; text-transform: uppercase; color: #6C6D75; }
-    .gp-tp-tryh:hover { color: #9A9BA3; }
-    .gp-tp-tryh .gp-tp-tryn { letter-spacing: .04em; font-variant-numeric: tabular-nums; }
-    .gp-tp-try.done .gp-tp-tryh .gp-tp-tryn { color: #3DD68C; }
+                  letter-spacing: .16em; text-transform: uppercase; color: var(--gp-faint); }
+    .gp-tp-tryh:hover { color: var(--gp-dim); }
+    .gp-tp-tryh .gp-tp-tryn { letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+    .gp-tp-try.done .gp-tp-tryh .gp-tp-tryn { color: var(--gp-good); }
     .gp-tp-try ol[hidden] { display: none; }
-    .gp-tp-try ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
-    .gp-tp-try li { display: flex; align-items: center; gap: 9px; font-size: 12px;
-                    line-height: 1.35; color: #9A9BA3; }
-    .gp-tp-try li b { font-weight: 600; color: inherit; }
-    .gp-tp-try .k { flex: 0 0 auto; width: 17px; height: 17px; border-radius: 50%;
-                    border: 1px solid rgba(255,255,255,.20); color: #6C6D75; font-size: 9.5px;
-                    display: inline-flex; align-items: center; justify-content: center;
-                    font-variant-numeric: tabular-nums; }
-    .gp-tp-try li.done { color: #EDEDEF; }
-    .gp-tp-try li.done .k { background: #3DD68C; border-color: #3DD68C; color: #0A0B0D;
-                            font-size: 11px; }
+    .gp-tp-try ol { list-style: none; margin: 9px 0 0; padding: 0; display: grid; gap: 0; }
+    .gp-tp-try li { display: flex; align-items: baseline; gap: 10px; font-size: 11.5px;
+                    line-height: 1.4; color: var(--gp-faint); padding: 5px 0;
+                    border-top: 1px solid var(--gp-rule-soft); }
+    .gp-tp-try li:first-child { border-top: 0; }
+    .gp-tp-try li b { font-weight: 600; color: var(--gp-dim); }
+    .gp-tp-try .k { flex: 0 0 auto; width: 12px; text-align: right; color: var(--gp-faint);
+                    font-size: 10px; font-variant-numeric: tabular-nums; }
+    .gp-tp-try li.done { color: var(--gp-dim); }
+    .gp-tp-try li.done b { color: var(--gp-ink); }
+    .gp-tp-try li.done .k { color: var(--gp-good); font-size: 0; }
+    .gp-tp-try li.done .k::after { content: "\\2713"; font-size: 11px; }
     /* stream */
     .gp-tp-stream { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden;
                     overscroll-behavior: contain; }
-    .gp-tp-empty { padding: 18px 15px; font-size: 12px; line-height: 1.5; color: #6C6D75; }
-    .gp-tp-flush { padding: 5px 15px; font: 9.5px/1.4 ui-monospace, Menlo, monospace;
-                   letter-spacing: .07em; text-transform: uppercase; color: #6C6D75;
-                   background: rgba(91,141,239,.055);
-                   border-top: 1px solid rgba(255,255,255,.05);
-                   border-bottom: 1px solid rgba(255,255,255,.05); }
-    .gp-tp-row { padding: 8px 15px 9px; border-bottom: 1px solid rgba(255,255,255,.055); }
-    .gp-tp-l1 { display: flex; align-items: baseline; gap: 8px; }
-    .gp-tp-time { font: 10.5px/1.4 ui-monospace, Menlo, monospace; color: #6C6D75;
+    .gp-tp-empty { padding: 18px 15px; font-size: 11.5px; line-height: 1.55; color: var(--gp-faint); }
+    /* a flush is a ruled break in the tape, not a tinted band */
+    .gp-tp-flush { display: flex; align-items: center; gap: 9px;
+                   padding: 11px 15px 4px; font-size: 9.5px; line-height: 1.4;
+                   letter-spacing: .16em; text-transform: uppercase; color: var(--gp-faint); }
+    .gp-tp-flush::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--gp-rule); }
+    .gp-tp-row { padding: 7px 15px 8px; border-bottom: 1px solid var(--gp-rule-soft); }
+    .gp-tp-l1 { display: flex; align-items: baseline; gap: 9px; }
+    .gp-tp-time { font-size: 10px; color: var(--gp-faint);
                   font-variant-numeric: tabular-nums; flex: 0 0 auto; }
-    .gp-tp-badge { flex: 0 0 auto; font-size: 9px; font-weight: 700; letter-spacing: .07em;
-                   text-transform: uppercase; padding: 2.5px 6px; border-radius: 4px;
-                   border: 1px solid currentColor; }
-    .gp-tp-name { font: 12.5px/1.4 ui-monospace, Menlo, monospace; color: #EDEDEF;
+    /* the badge is a 2px tick of the signal's colour, then the word — no box */
+    .gp-tp-badge { flex: 0 0 auto; font-size: 9px; font-weight: 600; letter-spacing: .13em;
+                   text-transform: uppercase; padding: 0 0 0 6px;
+                   border-left: 2px solid currentColor; }
+    .gp-tp-name { font-size: 12px; line-height: 1.45; color: var(--gp-ink);
                   min-width: 0; overflow-wrap: anywhere; }
-    .gp-tp-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 0; padding-left: 62px; }
-    .gp-tp-chips span { font: 10px/1.35 ui-monospace, Menlo, monospace; color: #9A9BA3;
-                        background: rgba(255,255,255,.055); border-radius: 4px;
-                        padding: 2.5px 5px; overflow-wrap: anywhere; }
-    .gp-tp-chips span.warn { color: #F5A623; background: rgba(245,166,35,.10); }
-    .gp-tp-chips span.bad { color: #E5484D; background: rgba(229,72,77,.12); }
-    .gp-tp-chips span.good { color: #3DD68C; background: rgba(61,214,140,.10); }
-    .gp-tp-note { margin: 6px 0 0 62px; font-size: 10.5px; line-height: 1.45; color: #9A9BA3;
-                  border-left: 2px solid rgba(229,72,77,.5); padding-left: 8px; }
-    .gp-tp-c-span { color: #5B8DEF; } .gp-tp-c-http { color: #56B4E9; }
-    .gp-tp-c-event { color: #3DD68C; } .gp-tp-c-error { color: #E5484D; }
-    .gp-tp-c-vital { color: #F5A623; } .gp-tp-c-metric { color: #9A9BA3; }
+    /* attributes: mono text on hairline separators, no fills, no radii */
+    .gp-tp-chips { display: flex; flex-wrap: wrap; margin: 5px 0 0; padding-left: 61px;
+                   column-gap: 0; row-gap: 2px; }
+    .gp-tp-chips span { font-size: 10px; line-height: 1.5; color: var(--gp-faint);
+                        padding: 0 8px; border-left: 1px solid var(--gp-rule);
+                        overflow-wrap: anywhere; }
+    .gp-tp-chips span:first-child { padding-left: 0; border-left: 0; }
+    .gp-tp-chips span.warn { color: var(--gp-warn); }
+    .gp-tp-chips span.bad { color: var(--gp-bad); }
+    .gp-tp-chips span.good { color: var(--gp-good); }
+    .gp-tp-note { margin: 7px 0 0 61px; font-size: 10px; line-height: 1.55; color: var(--gp-dim);
+                  border-left: 2px solid var(--gp-bad); padding-left: 9px; }
+    .gp-tp-c-span { color: var(--gp-data); } .gp-tp-c-http { color: var(--gp-data-lift); }
+    .gp-tp-c-event { color: var(--gp-good); } .gp-tp-c-error { color: var(--gp-bad); }
+    .gp-tp-c-vital { color: var(--gp-warn); } .gp-tp-c-metric { color: var(--gp-dim); }
     /* footer + toggle */
-    .gp-tp-ft { padding: 9px 15px 11px; border-top: 1px solid rgba(255,255,255,.08);
-                font-size: 10.5px; line-height: 1.5; color: #6C6D75; background: #111214; }
-    .gp-tp-ft b { color: #9A9BA3; font-weight: 600; }
+    .gp-tp-ft { padding: 10px 15px 12px; border-top: 1px solid var(--gp-rule);
+                font-size: 10px; line-height: 1.6; color: var(--gp-faint);
+                background: var(--gp-wash); }
+    .gp-tp-ft b { color: var(--gp-dim); font-weight: 600; }
     .gp-tp-toggle { position: fixed; z-index: 66; right: 18px; bottom: 18px;
-                    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
-                    background: #111214; color: #EDEDEF; font-size: 13px; font-weight: 600;
-                    font-family: inherit; border: 1px solid rgba(255,255,255,.16);
-                    border-radius: 999px; padding: 10px 16px;
-                    box-shadow: 0 8px 24px rgba(0,0,0,.32); }
-    .gp-tp-toggle:hover { border-color: rgba(255,255,255,.32); }
-    .gp-tp-toggle .n { color: #9AC0FF; font-variant-numeric: tabular-nums; }
+                    display: inline-flex; align-items: center; gap: 9px; cursor: pointer;
+                    background: var(--gp-glass); color: var(--gp-ink); font-size: 10px;
+                    font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+                    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+                    -webkit-backdrop-filter: blur(20px) saturate(140%);
+                    backdrop-filter: blur(20px) saturate(140%);
+                    border: 1px solid var(--gp-rule); border-radius: 0; padding: 11px 15px;
+                    box-shadow: 0 10px 30px rgba(0,0,0,.22); }
+    .gp-tp-toggle:hover { border-color: var(--gp-data); }
+    .gp-tp-toggle .n { color: var(--gp-data-lift); font-variant-numeric: tabular-nums;
+                       letter-spacing: .08em; }
     body.gp-tp-open .gp-tp-toggle { display: none; }
     .gp-tp-toggle.pulse .gp-tp-dot { animation: gp-tp-pulse 1.4s ease-in-out 3; }
-    @keyframes gp-tp-pulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(61,214,140,.16); }
-                             50% { box-shadow: 0 0 0 7px rgba(61,214,140,.05); } }
-    .gp-tp :focus-visible, .gp-tp-toggle:focus-visible { outline: 2px solid #9AC0FF;
+    @keyframes gp-tp-pulse {
+      0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gp-good) 16%, transparent); }
+      50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--gp-good) 5%, transparent); } }
+    @media (prefers-reduced-motion: reduce) {
+      .gp-tp { transition: none; }
+      .gp-tp-toggle.pulse .gp-tp-dot { animation: none; }
+    }
+    .gp-tp :focus-visible, .gp-tp-toggle:focus-visible { outline: 2px solid var(--gp-data-lift);
                                                          outline-offset: 2px; }
-    /* hero counter button */
-    .gp-live { display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
-               font-family: inherit; }
     /* phones + narrow: bottom sheet, and the page keeps room to scroll under it */
     @media (max-width: 980px) {
       /* a sheet, not a takeover: it keeps just over half the phone screen for the shop
          itself, because the guided loop needs the cart buttons reachable */
       .gp-tp { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 46vh;
-               max-height: 420px; border-left: none; border-radius: 14px 14px 0 0;
-               border-top: 1px solid rgba(255,255,255,.14);
-               box-shadow: 0 -16px 44px rgba(0,0,0,.34); transform: translateY(103%); }
+               max-height: 420px; border-left: none; border-radius: 0;
+               border-top: 1px solid var(--gp-rule);
+               box-shadow: 0 -16px 44px rgba(0,0,0,.26); transform: translateY(103%); }
       body.gp-tp-open { padding-right: 0; padding-bottom: 48vh; }
       .gp-tp-toggle { left: 12px; right: 12px; bottom: 12px; justify-content: center; }
       .gp-tp-chips, .gp-tp-note { padding-left: 0; margin-left: 0; }
       /* every pixel the chrome gives back is a pixel of stream */
       .gp-tp-hd { padding: 11px 14px 9px; }
       .gp-tp-try { padding: 9px 14px 10px; }
-      .gp-tp-try ol { gap: 4px; margin-top: 6px; }
-      .gp-tp-try li { font-size: 11.5px; }
-      .gp-tp-ft { padding: 8px 14px 10px; font-size: 10px; }
+      .gp-tp-try ol { margin-top: 7px; }
+      .gp-tp-try li { font-size: 11px; }
+      .gp-tp-ft { padding: 9px 14px 10px; font-size: 9.5px; }
     }
 `;
 
@@ -610,21 +733,357 @@ const GP_PANEL_JS = `  <script>
   </script>
 `;
 
+/* The rail's tick. Deliberately a wrapper around the drawer's already-installed
+   sink rather than an edit inside it: the readout's code stays exactly what it
+   was, and the rail simply observes the same batches it does. One 1px line
+   sweeps the rail's bottom hairline per flush — the only motion in the skin. */
+const GP_TICK_JS = `  <script>
+  /* GLASSPANE rail tick — GENERATED by apps/demo-webshop/build.js. */
+  (function () {
+    var stream = window.__gpStream, tick = document.getElementById("gp-tick");
+    if (!stream || !tick || typeof stream.sink !== "function") return;
+    var inner = stream.sink, t = null;
+    stream.sink = function (batch) {
+      inner(batch);
+      tick.classList.remove("on");
+      void tick.offsetWidth;            // restart the animation on a rapid second flush
+      tick.classList.add("on");
+      clearTimeout(t);
+      t = setTimeout(function () { tick.classList.remove("on"); }, 700);
+    };
+  })();
+  </script>
+`;
+
+/* ---------------------------------------------------------------------------
+ * "What is this?" — the 60-second tour (static export only).
+ *
+ * Same mechanics as ARGUS's, because it is the same family: a transparent scrim
+ * that swallows clicks, a single spotlight box whose 9999px shadow IS the
+ * dimming, a dialog card, Next/Back/Esc/arrows, focus trapped, ?tour=1 as a deep
+ * link, bottom sheet under 760px, spotlight dropped for a ring on narrow screens,
+ * no transition under prefers-reduced-motion.
+ *
+ * The copy is the honest one. Every claim below is either a number this repo
+ * gates on (9.89 kB gzipped, 15 kB limit, 92 offline tests, 3 engines) or a
+ * mechanism a visitor can check in DevTools within the minute. Step 4 names the
+ * thing this static page CANNOT do — the symbolicator is not running here — for
+ * the same reason the drawer's own footer does.
+ * ------------------------------------------------------------------------- */
+const GP_TOUR_CSS = `
+    /* ---------- GLASSPANE tour (static export only) ---------- */
+    .gp-tour-root { position: fixed; inset: 0; z-index: 90;
+                    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    .gp-tour-root[hidden] { display: none !important; }
+    .gp-tour-scrim { position: absolute; inset: 0; background: transparent; }
+    .gp-tour-spot { position: fixed; border-radius: 0; pointer-events: none;
+                    border: 1px solid var(--gp-data);
+                    box-shadow: 0 0 0 9999px rgba(8,9,12,.68);
+                    transition: top .22s ease, left .22s ease, width .22s ease, height .22s ease; }
+    .gp-tour-spot.is-blank { border-color: transparent; }
+    :root[data-gp-theme="light"] .gp-tour-spot { box-shadow: 0 0 0 9999px rgba(30,32,38,.55); }
+    .gp-tour-card { position: fixed; width: 352px; max-width: calc(100vw - 32px);
+                    background: var(--gp-glass); color: var(--gp-ink);
+                    -webkit-backdrop-filter: blur(26px) saturate(140%);
+                    backdrop-filter: blur(26px) saturate(140%);
+                    border: 1px solid var(--gp-rule); border-radius: 0;
+                    padding: 15px 17px 14px; box-shadow: 0 20px 50px rgba(0,0,0,.34); }
+    .gp-tour-head { display: flex; align-items: center; justify-content: space-between;
+                    gap: 10px; margin-bottom: 11px; }
+    .gp-tour-count { font-size: 9.5px; letter-spacing: .18em; text-transform: uppercase;
+                     color: var(--gp-faint); font-variant-numeric: tabular-nums; }
+    .gp-tour-x { background: transparent; border: 1px solid var(--gp-rule); border-radius: 0;
+                 color: var(--gp-faint); cursor: pointer; font: inherit; font-size: 13px;
+                 line-height: 1; width: 22px; height: 22px; padding: 0; }
+    .gp-tour-x:hover { color: var(--gp-ink); border-color: var(--gp-data); }
+    .gp-tour-h { margin: 0 0 9px; font-size: 10.5px; font-weight: 600; letter-spacing: .17em;
+                 text-transform: uppercase; line-height: 1.5; color: var(--gp-ink); }
+    /* Mono is the instrument's voice for labels and data; two paragraphs of it is
+       just hard to read. The card sets prose in the page's sans and keeps mono
+       for the technical tokens inside it, which is the only place it earns. */
+    .gp-tour-body p { margin: 0 0 10px; font-size: 12.5px; line-height: 1.62;
+                      color: var(--gp-dim); letter-spacing: 0; text-transform: none;
+                      font-family: -apple-system, "Segoe UI", Inter, sans-serif; }
+    .gp-tour-body p:last-child { margin-bottom: 0; }
+    .gp-tour-body em { font-style: normal; font-weight: 600; color: var(--gp-ink); }
+    .gp-tour-body code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+                         font-size: 11.5px; color: var(--gp-ink); overflow-wrap: anywhere; }
+    .gp-tour-link a { color: var(--gp-data-lift); text-decoration: none;
+                      font-family: -apple-system, "Segoe UI", Inter, sans-serif;
+                      font-size: 12.5px; }
+    .gp-tour-link a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .gp-tour-nav { display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+                   margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--gp-rule); }
+    .gp-tour-btn { font-family: inherit; font-size: 9.5px; font-weight: 600;
+                   letter-spacing: .16em; text-transform: uppercase; cursor: pointer;
+                   border-radius: 0; padding: 9px 14px; border: 1px solid var(--gp-rule);
+                   background: transparent; color: var(--gp-dim); }
+    .gp-tour-btn:hover { color: var(--gp-ink); border-color: var(--gp-data); }
+    .gp-tour-btn[disabled] { opacity: .38; cursor: default; }
+    .gp-tour-btn[disabled]:hover { color: var(--gp-dim); border-color: var(--gp-rule); }
+    /* The one filled element in the whole GLASSPANE skin. It is filled because it
+       is the only thing on screen asking to be pressed. */
+    .gp-tour-next { background: var(--gp-data); border-color: var(--gp-data); color: #fff; }
+    .gp-tour-next:hover { background: var(--gp-data); color: #fff;
+                          border-color: var(--gp-data); filter: brightness(1.12); }
+    .gp-tour-card :focus-visible { outline: 2px solid var(--gp-data-lift); outline-offset: 2px; }
+    /* Narrow screens drop the cutout — a spotlight over a stacked, scrolling page
+       lands badly — and the card becomes a bottom sheet. The subject keeps a ring. */
+    .gp-tour-lit { outline: 2px solid var(--gp-data); outline-offset: 3px; }
+    @media (max-width: 760px) {
+      .gp-tour-spot { display: none; }
+      .gp-tour-scrim { background: rgba(8,9,12,.5); }
+      .gp-tour-card { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none;
+                      border-radius: 0; border-bottom: none; padding: 15px 16px 17px;
+                      max-height: 74vh; overflow-y: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) { .gp-tour-spot { transition: none; } }
+    /* Meridian's own mode badge is nowrap and only hides under 560px, so between
+       561 and 900 it pushes the topbar into a sideways scroll (measured: 974px of
+       content in a 760px viewport). The static export is the one place that badge
+       is redundant — the rail says GLASSPANE is observing and the readout shows
+       exactly where the telemetry goes — so it stands down at those widths. */
+    @media (max-width: 900px) { .mode { display: none; } }
+`;
+
+/* The steps live in the DOM as escaped markup and are cloned into the card, so no
+   copy is ever interpolated into a JavaScript string literal. */
+const GP_TOUR_HTML = `  <!-- GLASSPANE tour — static-export delta (GENERATED by apps/demo-webshop/build.js). -->
+  <div id="gp-tour-steps" hidden>
+    <div class="gp-tour-step" data-target=".gp-rail" data-title="A 9.89 KB SDK, running on this page">
+      <p>GLASSPANE is a browser SDK &mdash; <em>9.89 KB gzipped</em>, under a hard 15 KB build gate
+         &mdash; that turns real user sessions into OpenTelemetry for SigNoz: Web Vitals, page
+         loads, clicks, fetch spans that carry a W3C <code>traceparent</code> into your backend, and
+         JavaScript errors with full stacks.</p>
+      <p>The storefront below is Meridian, a fictional demo shop. The SDK is genuinely running on
+         it right now &mdash; this page is not a mockup of the product, it is the product working.
+         92 offline tests, verified on three browser engines, MIT-licensed.</p>
+    </div>
+    <div class="gp-tour-step" data-target="#gp-tp" data-open="1" data-title="The live telemetry readout">
+      <p>Every row in this panel is decoded from an OTLP batch the SDK actually produced. The page
+         wraps <code>console.log</code> before the SDK loads and renders the exporter's own payloads
+         &mdash; same events, same order, same attributes. <em>These rows are the SDK's real
+         batches; nothing here is staged.</em></p>
+      <p>Open DevTools and you will see the identical batches, byte for byte. With an
+         <code>endpoint</code> configured, they go to SigNoz instead of the console.</p>
+    </div>
+    <div class="gp-tour-step" data-target=".gp-tp-try" data-open="1" data-title="Try it — add something to the cart">
+      <p>The fastest way to believe a telemetry SDK is to make it emit. Add any product to the
+         cart and watch a <code>cart.add</code> event land in the readout with its item, session id
+         and trace id attached.</p>
+      <p>The four-step checklist here ticks itself off as each kind of signal arrives. The SDK
+         buffers and flushes on a timer, so rows arrive in batches &mdash; exactly as they would
+         be POSTed to a collector.</p>
+    </div>
+    <div class="gp-tour-step" data-target="#break" data-open="1" data-title="Break the cart">
+      <p>This button throws a real <code>TypeError</code> inside minified code. The SDK catches it
+         through <code>onerror</code> and the readout shows the resulting error log with its stack
+         frame and severity.</p>
+      <p>The frame will read <code>shop.min.js</code>: this static page has no symbolicator running.
+         In the full project a Go symbolicator resolves that frame to
+         <code>renderItems (src/cartlist.js:7:22)</code> from an uploaded sourcemap and re-emits the
+         log with readable frames as queryable telemetry. That step is honestly missing here.</p>
+    </div>
+    <div class="gp-tour-step" data-target="#dead-button" data-open="1" data-title="Rage-clicks, and where this goes"
+         data-link="https://github.com/vinayaksonthalia/glasspane" data-link-text="Read the source on GitHub">
+      <p>Click <em>Track my order</em> four times fast: the SDK reports one rage-click span plus
+         the dead clicks around it &mdash; the frustration signal server-side traces cannot see.</p>
+      <p>In real use these batches go over OTLP/HTTP to a self-hosted SigNoz, where the browser
+         span roots the backend trace and the dashboard and alert JSON ship with the repo.
+         Checkout on this page is a clearly-labelled 2.5 s simulation &mdash; GitHub Pages has no
+         backend. Everything else you just watched was real.</p>
+    </div>
+  </div>
+  <div class="gp-tour-root" id="gp-tour" hidden>
+    <div class="gp-tour-scrim"></div>
+    <div class="gp-tour-spot" id="gp-tour-spot" aria-hidden="true"></div>
+    <div class="gp-tour-card" id="gp-tour-card" role="dialog" aria-modal="true" aria-labelledby="gp-tour-h">
+      <div class="gp-tour-head">
+        <span class="gp-tour-count" id="gp-tour-count"></span>
+        <button class="gp-tour-x" id="gp-tour-close" type="button" aria-label="End the tour (Esc)">&#10005;</button>
+      </div>
+      <h2 class="gp-tour-h" id="gp-tour-h"></h2>
+      <div class="gp-tour-body" id="gp-tour-body"></div>
+      <div class="gp-tour-nav">
+        <button class="gp-tour-btn" id="gp-tour-back" type="button">Back</button>
+        <button class="gp-tour-btn gp-tour-next" id="gp-tour-next" type="button">Next</button>
+      </div>
+    </div>
+  </div>
+`;
+
+const GP_TOUR_JS = `  <script>
+  /* GLASSPANE tour — GENERATED by apps/demo-webshop/build.js. Family mechanics,
+     shared with ARGUS: scrim + one-box spotlight + dialog card. */
+  (function () {
+    var steps = document.getElementById("gp-tour-steps");
+    var root = document.getElementById("gp-tour");
+    var startBtn = document.getElementById("gp-tour-start");
+    if (!steps || !root) return;
+    var items = [].slice.call(steps.querySelectorAll(".gp-tour-step"));
+    if (!items.length) return;
+
+    var spot = document.getElementById("gp-tour-spot");
+    var card = document.getElementById("gp-tour-card");
+    var heading = document.getElementById("gp-tour-h");
+    var body = document.getElementById("gp-tour-body");
+    var count = document.getElementById("gp-tour-count");
+    var backBtn = document.getElementById("gp-tour-back");
+    var nextBtn = document.getElementById("gp-tour-next");
+    var closeBtn = document.getElementById("gp-tour-close");
+    var drawerToggle = document.getElementById("gp-tp-toggle");
+    var drawer = document.getElementById("gp-tp");
+    var idx = 0, open = false, lit = null, opener = null;
+
+    function narrow() { return window.matchMedia("(max-width: 760px)").matches; }
+    function clearLit() { if (lit) { lit.classList.remove("gp-tour-lit"); lit = null; } }
+
+    /* The tour talks about the readout, so the readout has to be on screen. It is
+       opened the only way a visitor can open it — the drawer's own toggle. */
+    function ensureDrawer() {
+      if (!drawer || !drawerToggle) return;
+      if (drawer.getAttribute("data-open") !== "1") drawerToggle.click();
+    }
+
+    function placeCard(rect) {
+      if (narrow()) { card.style.top = ""; card.style.left = ""; return; }
+      var m = 16, vw = window.innerWidth, vh = window.innerHeight;
+      var cw = card.offsetWidth, ch = card.offsetHeight, top, left;
+      if (!rect) {
+        card.style.top = Math.max(m, (vh - ch) / 2) + "px";
+        card.style.left = Math.max(m, (vw - cw) / 2) + "px";
+        return;
+      }
+      if (rect.bottom + m + ch + m <= vh) { top = rect.bottom + m; left = rect.left; }
+      else if (rect.top - m - ch >= m) { top = rect.top - m - ch; left = rect.left; }
+      else if (rect.left - m - cw >= m) { top = rect.top; left = rect.left - m - cw; }
+      else if (rect.right + m + cw + m <= vw) { top = rect.top; left = rect.right + m; }
+      else {
+        // Subject taller and wider than any gap: overlap the dimmed side, never
+        // the thing being pointed at.
+        top = (vh - ch) / 2;
+        left = rect.left >= vw - rect.right ? m : vw - cw - m;
+      }
+      card.style.top = Math.min(Math.max(m, top), Math.max(m, vh - ch - m)) + "px";
+      card.style.left = Math.min(Math.max(m, left), Math.max(m, vw - cw - m)) + "px";
+    }
+
+    function paint() {
+      var step = items[idx], target = null;
+      if (step.getAttribute("data-open") === "1") ensureDrawer();
+      try { target = document.querySelector(step.getAttribute("data-target")); }
+      catch (e) { target = null; }
+
+      heading.textContent = step.getAttribute("data-title") || "";
+      body.innerHTML = "";
+      [].forEach.call(step.children, function (n) { body.appendChild(n.cloneNode(true)); });
+      var url = step.getAttribute("data-link");
+      if (url) {
+        var p = document.createElement("p");
+        p.className = "gp-tour-link";
+        var a = document.createElement("a");
+        a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        a.textContent = (step.getAttribute("data-link-text") || "Open") + " \\u2192";
+        p.appendChild(a); body.appendChild(p);
+      }
+      count.textContent = (idx + 1) + " / " + items.length;
+      backBtn.disabled = idx === 0;
+      nextBtn.textContent = idx === items.length - 1 ? "Done" : "Next";
+
+      clearLit();
+      if (target && target.scrollIntoView) {
+        target.scrollIntoView({ block: narrow() ? "start" : "center", inline: "nearest" });
+      }
+      requestAnimationFrame(function () {
+        var rect = target ? target.getBoundingClientRect() : null;
+        if (narrow() || !rect || !rect.width || !rect.height) {
+          spot.className = "gp-tour-spot is-blank";
+          spot.style.top = "-9999px"; spot.style.left = "-9999px";
+          spot.style.width = "0px"; spot.style.height = "0px";
+          if (narrow() && target) { target.classList.add("gp-tour-lit"); lit = target; }
+          placeCard(null);
+          return;
+        }
+        var p = 6;
+        spot.className = "gp-tour-spot";
+        spot.style.top = (rect.top - p) + "px";
+        spot.style.left = (rect.left - p) + "px";
+        spot.style.width = (rect.width + p * 2) + "px";
+        spot.style.height = (rect.height + p * 2) + "px";
+        placeCard({ top: rect.top - p, left: rect.left - p,
+                    bottom: rect.bottom + p, right: rect.right + p });
+      });
+    }
+
+    function go(delta) {
+      var next = idx + delta;
+      if (next < 0) return;
+      if (next >= items.length) { stop(); return; }
+      idx = next; paint(); nextBtn.focus();
+    }
+    function stop() {
+      open = false; root.hidden = true; clearLit();
+      window.removeEventListener("keydown", onKey, true);
+      if (opener && opener.focus) opener.focus();
+    }
+    function onKey(e) {
+      if (!open) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); stop(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); go(1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
+      else if (e.key === "Tab") {
+        var f = [].filter.call(card.querySelectorAll("button:not([disabled]), a[href]"),
+          function (n) { return n.offsetParent !== null; });
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    }
+    function start() {
+      opener = document.activeElement;
+      idx = 0; open = true; root.hidden = false;
+      // window, not document: capture runs window-first, so the tour sees Escape
+      // before the drawer's own document-capture handler and can stop it there.
+      window.addEventListener("keydown", onKey, true);
+      paint(); nextBtn.focus();
+    }
+
+    if (startBtn) startBtn.addEventListener("click", start);
+    nextBtn.addEventListener("click", function () { go(1); });
+    backBtn.addEventListener("click", function () { go(-1); });
+    closeBtn.addEventListener("click", stop);
+    window.addEventListener("resize", function () { if (open) paint(); });
+
+    // Deep link: ?tour=1 walks a visitor straight into the walkthrough.
+    if (/[?&]tour=1(&|$)/.test(location.search)) start();
+  })();
+  </script>
+`;
+
 /* The family bar: the same block, in the same order, with the same per-tool
    accents on all three published demo pages. Meridian's paper background is
    light, so each accent uses its darker variant here to clear WCAG AA — same
    hues as the dark siblings, not a different palette. */
 const FAMILY_BAR_CSS = `
-    .family { max-width: 1120px; margin: 0 auto; padding: 16px 24px 30px;
-              border-top: 1px solid var(--line); }
-    .fam-row { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin: 0; }
-    .fam { font-size: 12.5px; font-weight: 600; letter-spacing: .14em; text-decoration: none; }
-    a.fam:hover { text-decoration: underline; text-underline-offset: 3px; }
+    /* Colophon, not a nav: hairline rule, instrument mono, the three names set as
+       small caps on one line and the two honest sentences beneath in the same
+       voice as the rail. It sits on Meridian's paper, so it keeps the darker
+       accent variants and is deliberately NOT governed by the theme switch. */
+    .family { max-width: 1120px; margin: 0 auto; padding: 18px 24px 34px;
+              border-top: 1px solid var(--line);
+              font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    .fam-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0; }
+    .fam { font-size: 10px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase;
+           text-decoration: none; }
+    a.fam:hover { text-decoration: underline; text-underline-offset: 4px; }
     .fam-argus { color: #6D3EE0; } .fam-glasspane { color: #2A63D8; } .fam-telelens { color: #0E7C6E; }
-    [aria-current="page"].fam { border-bottom: 1.5px solid currentColor; padding-bottom: 1px; }
-    .fam-sep { color: var(--soft); }
-    .fam-tag { margin: 6px 0 0; font-size: 12px; color: var(--soft); }
-    .fam-note { margin: 8px 0 0; font-size: 12px; color: var(--soft); }
+    [aria-current="page"].fam { border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+    .fam-sep { color: var(--line-strong); font-size: 10px; }
+    .fam-tag { margin: 11px 0 0; font-size: 11px; line-height: 1.6; color: var(--muted);
+               max-width: 76ch; }
+    .fam-note { margin: 5px 0 0; font-size: 11px; line-height: 1.6; color: var(--soft);
+                max-width: 76ch; }
 `;
 
 const FAMILY_BAR_HTML = `  <div class="family">
@@ -686,16 +1145,21 @@ html = html.replace(
   "<!doctype html>\n<!-- GENERATED FILE — built from apps/demo-webshop/public/index.html by\n     apps/demo-webshop/build.js (`npm run build -w demo-webshop`). Do not edit by hand. -->",
 );
 
-// 1. family bar + GLASSPANE hero (CSS), then the hero band above the shop chrome
+// 1. family colophon + the GLASSPANE chrome (tokens, rail, readout, tour) as CSS,
+//    the theme switch in <head> so a returning visitor never sees a theme flash,
+//    then the instrument rail above the shop chrome
 must("    /* ---------- responsive ---------- */");
 html = html.replace(
   "    /* ---------- responsive ---------- */",
-  FAMILY_BAR_CSS + GP_HERO_CSS + GP_PANEL_CSS + "\n    /* ---------- responsive ---------- */",
+  FAMILY_BAR_CSS + GP_TOKENS_CSS + GP_RAIL_CSS + GP_PANEL_CSS + GP_TOUR_CSS +
+    "\n    /* ---------- responsive ---------- */",
 );
+must("  </style>\n</head>");
+html = html.replace("  </style>\n</head>", "  </style>\n" + GP_THEME_JS + "</head>");
 must('  <a class="skip" href="#products-anchor">Skip to the collection</a>\n');
 html = html.replace(
   '  <a class="skip" href="#products-anchor">Skip to the collection</a>\n',
-  '  <a class="skip" href="#products-anchor">Skip to the collection</a>\n' + GP_HERO_HTML,
+  '  <a class="skip" href="#products-anchor">Skip to the collection</a>\n' + GP_RAIL_HTML,
 );
 must("  </footer>\n");
 html = html.replace("  </footer>\n", "  </footer>\n" + FAMILY_BAR_HTML);
@@ -725,7 +1189,8 @@ html = html.replace('  <script src="/dist/shop.min.js"></script>', '  <script sr
 must("  <script src=\"shop.min.js\"></script>\n</body>");
 html = html.replace(
   "  <script src=\"shop.min.js\"></script>\n</body>",
-  "  <script src=\"shop.min.js\"></script>\n" + GP_PANEL_HTML + GP_PANEL_JS + "</body>",
+  "  <script src=\"shop.min.js\"></script>\n" + GP_PANEL_HTML + GP_PANEL_JS + GP_TICK_JS +
+    GP_TOUR_HTML + GP_TOUR_JS + "</body>",
 );
 
 // 3c. shorter batch window: the default 5 s is right for production and wrong for a
@@ -742,7 +1207,7 @@ html = html.replace(
 must('      : "telemetry → console (add ?otlp=1 for SigNoz)";');
 html = html.replace(
   '      : "telemetry → console (add ?otlp=1 for SigNoz)";',
-  '      : "telemetry → console · streaming in the live panel";',
+  '      : "telemetry → console";',
 );
 
 await mkdir(docsDir, { recursive: true });
