@@ -6,18 +6,20 @@
 
 **One script tag turns real user sessions into standards-clean OpenTelemetry for SigNoz — the frontend category it's missing.**
 
+**9.89 KB** gz (gate ≤ 15) · **92 offline tests** (83 SDK · 9 CLI) · **3 browser engines** live-verified · Web Vitals · sessions · errors · rage clicks · symbolicated stacks · **MIT**
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178c6.svg)](packages/browser)
 [![Last commit](https://img.shields.io/github/last-commit/vinayaksonthalia/glasspane.svg)](https://github.com/vinayaksonthalia/glasspane/commits)
 [![Repo size](https://img.shields.io/github/repo-size/vinayaksonthalia/glasspane.svg)](https://github.com/vinayaksonthalia/glasspane)
 
-[See it work](#see-it-work) · [Why GLASSPANE](#why-glasspane) · [Quickstart](#quickstart) · [Symbolication](#symbolication) · [Architecture](#architecture) · [Privacy](#privacy--discipline) · [Status](#honest-status) · [Learn](#learn)
+[See it work](#see-it-work) · [Why GLASSPANE](#why-glasspane) · [Quickstart](#quickstart) · [The 15-minute tour](#the-15-minute-tour) · [Symbolication](#symbolication) · [Architecture](#architecture) · [Privacy](#privacy--discipline) · [Status](#honest-status) · [Learn](#learn)
 
 </div>
 
 ## See it work
 
-A `≤15 KB` gzipped SDK (currently **9.89 KB**) that captures Web Vitals, sessions, errors, and rage clicks — and stitches a browser click straight through to the backend SQL it caused. This is a browser RUM SDK, so here is the RUM, on real SigNoz:
+One script tag, and a real user's click stitches straight through to the backend query it caused — while a wall of minified JavaScript turns back into source. This is a browser RUM SDK, so here is the RUM, on real SigNoz:
 
 | One trace_id: finger to database | Minified garbage → readable source |
 |---|---|
@@ -89,7 +91,109 @@ Glasspane.init({
 ```
 </details>
 
-**The demo script:** `npm run demo` and click around Meridian (offline console mode) → `?otlp=1` sends the same signals to SigNoz, fetch spans carrying `traceparent` → **break the cart** for a symbolicated error → **checkout** hits a deliberate 2.5 s endpoint (slow-fetch span) → **track my order** does nothing on purpose (rage/dead clicks) → import `dashboards/*.json` and open the Session Timeline viewer with your `session.id`.
+New here? The tour below walks the whole demo end to end, with the expected output at every step.
+
+## The 15-minute tour
+
+From an empty directory to the flagship proof — a minified `TypeError` turning back into
+`renderItems (src/cartlist.js:7:22)` — with **no observability backend required**. Steps 1–7 run
+entirely offline; step 8 is the optional SigNoz finale. Every expected output below is copied from a
+real run of these exact commands.
+
+**1. Clone and install** — Node ≥ 18 (Go ≥ 1.24 for step 6). No Docker, no account, no keys.
+
+```bash
+git clone https://github.com/vinayaksonthalia/glasspane && cd glasspane
+npm install
+```
+
+**2. Prove the repo is green before trusting a word of this README.**
+
+```bash
+bash scripts/verify.sh    # typecheck · 92 unit tests · size gate · Go golden tests · dashboards JSON · demo boot smoke
+npm run size
+```
+
+Expected: `verify.sh` ends in `== ALL GREEN ==`; `npm run size` prints `Size limit: 15 kB` and
+`Size: 9.89 kB with all dependencies, minified and gzipped`.
+
+**3. Boot the demo shop** (Meridian, a real storefront with deliberate faults).
+
+```bash
+npm run demo              # → http://localhost:3333
+```
+
+Expected: `Meridian demo webshop → http://localhost:3333`, in console-exporter mode — zero infra.
+
+**4. Watch your own clicks become OpenTelemetry.** Open <http://localhost:3333>, open DevTools →
+Console, then browse: filter a category, add something to the cart, run a search. Expected (the
+objects expand into real OTLP payloads):
+
+```
+[glasspane] initialized {session: 6680bbd0-…, route: /}
+[glasspane] /v1/traces  (2 events) {resourceSpans: […]}   → page.load, HTTP GET
+[glasspane] /v1/metrics (4 events) {resourceMetrics: […]} → browser.sessions.count,
+                                                             browser.web_vitals.ttfb / .fcp / .lcp
+```
+
+Every span carries `session.id` + `user.pseudo_id`; every fetch span injected a W3C `traceparent`.
+
+**5. Break the cart — meet the minified wall.** Click **Break the cart (demo fault)** in the demo
+card. Expected: a `/v1/logs` batch, `severityText: ERROR`, `exception.type: TypeError`, and a stack
+that tells you nothing:
+
+```
+TypeError: e.map is not a function
+    at L (http://localhost:3333/dist/shop.min.js:1:29)
+    at P (http://localhost:3333/dist/shop.min.js:1:222)
+```
+
+(The one-letter names are whatever the minifier assigned that build — which is the entire problem.)
+
+**6. Symbolicate it — the flagship.** In two more terminals:
+
+```bash
+(cd services/symbolicator && GLASSPANE_UPSTREAM_OTLP=- go run .)   # "-" prints instead of forwarding: no SigNoz needed
+node packages/cli/bin/glasspane.js sourcemap upload \
+  --service meridian-web --release 1.4.2 apps/demo-webshop/public/dist/shop.min.js.map
+```
+
+Expected: `✓ uploaded 1 sourcemap(s) for meridian-web@1.4.2`. Now reload the shop as
+<http://localhost:3333/?otlp=1&sym=1> (error logs route through the symbolicator on `:4319`) and hit
+**Break the cart** again. The symbolicator terminal prints the re-emitted record:
+
+```
+"stack.symbolicated": true
+"exception.stacktrace.symbolicated":
+    TypeError: e.map is not a function
+        at renderItems (src/cartlist.js:7:22)
+        at breakCart (src/cartlist.js:15:10)
+        at HTMLButtonElement.<anonymous> (src/shop.js:301:68)
+```
+
+That is [SigNoz #5494](https://github.com/SigNoz/signoz/issues/5494) answered: a readable stack as
+*queryable* telemetry, the minified original preserved beside it, grouped by `error.group_id`. With
+no SigNoz on `:4318`, the traces have nowhere to land and the SDK says so once, plainly:
+`[glasspane] dropped 1 event after retries — http://localhost:4318/v1/traces is unreachable…`.
+
+**7. Rage-click.** Click **Track my order** 4× fast. Expected: one `/v1/traces` batch holding
+`order.track_open` (a custom `Glasspane.track()` span) plus `user.interaction` spans carrying
+`interaction.target: "button#dead-button"` with `interaction.rage_click: true` and
+`interaction.dead_click: true`.
+
+**8. Optional finale — the same session on real SigNoz.** With self-hosted SigNoz running and your
+page origin allowed on its OTLP HTTP receiver:
+
+```bash
+GLASSPANE_UPSTREAM_OTLP=http://localhost:4318 go run ./services/symbolicator &
+bash dashboards/import.sh                        # dashboards + alert rules
+open "http://localhost:3333/?otlp=1&sym=1"
+```
+
+Click a product, then **Checkout** (a deliberate 2.5 s endpoint). In SigNoz the trace reads
+`user.click` → `HTTP POST` → `POST /api/checkout` → `checkout.process` under one trace_id — finger to
+database, the waterfall at the top of this README — the error log arrives already symbolicated, and
+pasting your `session.id` into the Session Timeline viewer replays the whole journey.
 
 ## Symbolication
 
