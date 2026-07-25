@@ -17,9 +17,10 @@ ClickHouse. Nothing is mocked.
 | live-rage-spa-panels-m6.md | Rage/dead clicks live, SPA route templating, broken-stitch NOT-IN panel (2 real breaks), flag-combo panel, symbolication-gaps NOT EXISTS panel |
 | live-funnel-argus-e1-e6.md | Trace funnel on RUM spans (50% conversion, real drop-offs) + the cross-project moment |
 | e6-argus-rca-of-glasspane-incident-inv-0d3daf4f0f.md | ARGUS's actual RCA of the GLASSPANE frontend incident (CONFIRMED .map()-on-non-array, exemplar browser traces cited) |
+| live-telemetry-panel-m9.md | The hosted demo stops needing DevTools: the static export's Live telemetry drawer renders the SDK's own console-exporter batches — panel rows matched line-for-line against the console, on chromium+firefox+webkit and at 375px |
 | live-crossbrowser-verification.md (+ live-crossbrowser-run.json) | Chrome-only limit CLOSED: real Playwright grid (chromium+firefox+webkit) — every core feature works on all three and lands in SigNoz; symbolication across V8/SpiderMonkey/JSC stack formats; CLS+long-task documented Chromium-only; full feature×browser matrix + exact queries + raw run JSON |
 
-## Screenshots (screenshots/, retina @2x, 24 files)
+## Screenshots (screenshots/, retina @2x, 30 files)
 
 Purity note (fix-crew, Jul 18): m2-02, m4-04, m5-00/01/02, m6-03-funnel-list, m7-01
 were recaptured after the product audit — services/alerts filtered to
@@ -43,6 +44,10 @@ ARGUS artifacts — the cross-project presence there IS the point.
 | m6-03-funnel-list.png | Funnels list (creator chip redacted) |
 | m7-01-meridian-store.png | The Meridian storefront after the premium visual pass (desktop) |
 | m7-02-meridian-store-mobile.png | The storefront at 390px — responsive layout, cart badge |
+| m8-01/02/03 | Session-timeline deep link; the storefront and its mobile layout after the refinement pass |
+| m9-03-live-telemetry-first-load.png | Static demo on first load — hero counter + the drawer auto-opened by the first batch |
+| m9-01-live-telemetry-desktop.png | Static demo after the four-step loop: 4/4 lit, error row with the minified-frame note, rage-click span |
+| m9-02-live-telemetry-mobile-375.png | The same drawer as a bottom sheet at 375px |
 | e6-01/02 | ARGUS auto-created evidence dashboard for the frontend incident; the browser trace ARGUS cited |
 
 - illustrations/ — three hand-sketched explainer illustrations (one trace whole story, garbage in source out, a session assembled); see illustrations/README.md
