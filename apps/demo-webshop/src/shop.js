@@ -253,8 +253,18 @@ function main() {
       const target = ev.target?.closest?.("[data-add]");
       const id = target?.getAttribute?.("data-add");
       if (!id) return;
-      cart.push(ALL_PRODUCTS.find((p) => String(p.id) === id));
+      const product = ALL_PRODUCTS.find((p) => String(p.id) === id);
+      cart.push(product);
       updateCartUi(cart);
+      // Add-to-cart is the one step of the funnel the shop wasn't reporting: a quiet
+      // click that fires no request emits no span (interaction tracing only roots a
+      // trace when a request attaches), so the funnel had a hole between browsing and
+      // checkout. Same mechanism as every other product event here.
+      track("cart.add", {
+        "cart.item": product?.name || "unknown",
+        "cart.price": Number(product?.price ?? 0),
+        "cart.size": cart.length,
+      });
     });
   });
   /* ---- search (combines with the active nav filter via renderGrid state) ---- */
