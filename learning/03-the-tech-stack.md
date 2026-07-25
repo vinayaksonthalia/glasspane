@@ -66,7 +66,9 @@ Three layers, all offline-first:
 2. **Symbolicator golden tests** (`go test`): a committed minified bundle + `.map` fixture (generated once with esbuild, committed byte-for-byte); assert the minified frame resolves to the exact original `file:line:function`; passthrough on unknown release; fingerprint stability.
 3. **Viewer + CLI + smoke**: happy-dom tests that feed the analyst viewer *hostile* query responses and assert XSS-inertness; a CLI upload against a mock server; and `scripts/verify.sh`, which builds everything, runs all tests, runs the size gate, boots the webshop, and curls it. Current tally: **83 SDK + 9 CLI + 3 viewer + Go golden tests**, all green, in about a minute.
 
-**Honest trade-off:** the *deferred* layer is real browsers — Playwright cross-browser, long-task perf attribution, and 1000-events/min load suites are documented but not built. Chrome is the verified path. Unit + golden coverage is the floor; the browser matrix is roadmap.
+4. **Real browsers** (`scripts/crossbrowser/smoke.py`): a Playwright grid that drives a full session — page load, browse, add-to-cart, search, checkout, break-the-cart, rage burst, privacy probe — in **Chromium, Firefox, and WebKit (the Safari engine)**, first in console-exporter mode, then in OTLP mode with per-engine query-back into SigNoz. Every core feature behaves identically on all three, and no SDK change was needed to get there (`assets/live-crossbrowser-verification.md`).
+
+**Honest trade-off:** what is still *not* built is long-task perf attribution and 1000-events/min load suites — documented, not run. And two signals stay Chromium-only by browser limitation, not by choice: **CLS and long-task attribution**, because Firefox and WebKit expose no `layout-shift` / `longtask` entry types; the SDK degrades gracefully rather than faking them.
 
 ---
 

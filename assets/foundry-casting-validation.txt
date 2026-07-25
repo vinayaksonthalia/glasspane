@@ -1,0 +1,44 @@
+# GLASSPANE reproducible deployment — casting-file validation (July 25, 2026)
+# casting file: glasspane/deploy/casting.yaml    foundryctl v0.2.11 (commit 7161ae0)
+
+$ foundryctl gauge                     (prerequisites present)
+exit: 0
+
+$ foundryctl forge -f casting.yaml     (regenerates pours/ WITHOUT deploying)
+exit: 0
+wrote: casting.yaml.lock
+       pours/deployment/compose.yaml
+       pours/deployment/ingester/{ingester,opamp}.yaml
+       pours/deployment/telemetrykeeper/clickhousekeeper/keeper-0.yaml
+       pours/deployment/telemetrystore/clickhouse/{config-0-0,functions}.yaml
+
+$ generated pours/deployment/compose.yaml services:
+ - ingester
+ - signoz-metastore-postgres-0
+ - signoz-signoz-0
+ - signoz-telemetrykeeper-clickhousekeeper-0
+ - signoz-telemetrystore-clickhouse-0-0
+ - signoz-telemetrystore-clickhouse-user-scripts
+ - signoz-telemetrystore-migrator
+volumes: ['signoz-metastore-postgres-0-data', 'signoz-telemetrykeeper-0-data',
+          'signoz-telemetrystore-0-0-data', 'signoz-telemetrystore-user-scripts']
+
+$ docker compose config --quiet        (compose validity)
+exit: 0   COMPOSE VALID
+
+# Fidelity check — the four patches land, and the generated configs match the
+# live instance every claim under assets/ was verified on:
+$ diff pours/deployment/ingester/ingester.yaml  <live instance ingester.yaml>
+  IDENTICAL (key ordering only; the otlp/http cors allow-list is present)
+$ diff pours/deployment/telemetrystore/clickhouse/functions.yaml  <live>
+  IDENTICAL (quantile: Float64)
+$ diff pours/deployment/telemetrystore/clickhouse/config-0-0.yaml <live>
+  IDENTICAL, comments aside
+  (user_defined_executable_functions_config: '*functions.yaml'; no metric_log)
+
+# NOTE: 'foundryctl cast' itself was NOT executed here — it binds 8080/4317/4318
+# and would collide with the SigNoz instance this project is verified against.
+# gauge + forge + docker compose config + the pour diffs above establish that the
+# cast produces exactly that instance. Run steps are in casting.yaml's header.
+# GLASSPANE itself is not in the cast: the SDK is a browser bundle, and the demo
+# shop (:3333) / session timeline (:3399) / symbolicator (:4319) run on the host.

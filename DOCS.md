@@ -121,6 +121,19 @@ green; every fetch deep-links into the SigNoz trace view.
   error-spike alert fires and ARGUS autonomously investigates your frontend incident
   (see assets/e6-argus-rca-of-glasspane-incident-inv-0d3daf4f0f.md for a real one).
 
+## Reproducible deployment
+
+`deploy/casting.yaml` + `deploy/casting.yaml.lock` rebuild the exact SigNoz backend
+every live claim in `assets/` was verified against — stock self-hosted SigNoz
+v0.132.2 (docker compose) plus four config deltas: the collector CORS allow-list
+above, the two ClickHouse fixes that make `histogramQuantile` load and accept a
+scalar quantile (without them every percentile panel 500s), and `metric_log`
+disabled for instance stability. Run `cd deploy && foundryctl cast` (or
+`foundryctl forge` to regenerate `pours/` without deploying). It deploys **SigNoz
+only** — GLASSPANE is a browser bundle, so you still serve the demo shop (`:3333`)
+and, for readable stacks, run the symbolicator (`:4319`). Validation receipt:
+`assets/foundry-casting-validation.txt`.
+
 ## Instrumenting YOUR app
 
 The SDK is **not published to npm yet** — build it from source

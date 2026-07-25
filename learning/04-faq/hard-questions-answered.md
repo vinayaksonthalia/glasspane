@@ -34,7 +34,9 @@ Tested. If the OTLP endpoint is down or an ad-blocker blocks it: retry ×3 with 
 
 ## What breaks on Firefox / WebKit?
 
-Honestly: we don't fully know, because **Chrome is the only verified path.** The Playwright cross-browser matrix, long-task perf attribution, and load suites are *documented but deferred* — we chose to spend the week live-verifying the core on the real stack rather than chasing a browser grid. The SDK uses standard `PerformanceObserver`/`web-vitals`/History APIs that work across modern browsers, so we expect it to work, but we don't *claim* it until it's verified. Saying "Chrome is the verified path" is more honest than a green matrix we didn't run.
+Nothing on the core path — and that is measured, not assumed. This answer used to say "Chrome is the only verified path"; we then built the Playwright grid (`scripts/crossbrowser/smoke.py`) and ran a full session in **Chromium, Firefox, and WebKit (the Safari engine)**, in console-exporter mode and then in OTLP mode with per-engine query-back into SigNoz. Sessions, spans, interaction-rooted traceparent stitching, custom events, rage/dead clicks, JS-error logs, symbolication, `sendBeacon` unload flush and the privacy scrub all behave identically on all three and land in SigNoz per engine — **with no SDK change required** (`assets/live-crossbrowser-verification.md`).
+
+The one real gap: **CLS and long-task attribution are Chromium-only**, because Firefox and WebKit expose no `layout-shift` / `longtask` entry types. The SDK degrades gracefully — those signals are simply absent, never faked. Long-task perf attribution and load suites remain documented-but-not-run.
 
 ---
 

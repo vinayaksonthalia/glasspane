@@ -1,0 +1,85 @@
+# GLASSPANE — reproducible SigNoz deployment (SigNoz Foundry casting file).
+#
+# This file rebuilds the exact self-hosted SigNoz backend that every live claim
+# under assets/ was verified against: stock SigNoz v0.132.2 docker-compose plus
+# the four configuration deltas that instance ran with (below). It deploys SigNoz
+# only — the SDK is a browser bundle and the demo shop / symbolicator run on the
+# host (see "Reproducible deployment" in DOCS.md).
+#
+#   cd glasspane/deploy
+#   foundryctl gauge          # verify docker + prerequisites are present
+#   foundryctl forge          # regenerate pours/ WITHOUT deploying (dry run)
+#   foundryctl cast           # bring the SigNoz stack up
+#
+# First run, same as any fresh SigNoz: open http://localhost:8080 and complete
+# the signup (until then the collector accepts no OTLP), then create an API key
+# (Settings -> API Keys, role Editor) for `glasspane dashboards import`.
+#
+# The three deltas, and why each one exists:
+#
+#  1. ingester OTLP/HTTP `cors` — the GLASSPANE browser SDK POSTs OTLP straight
+#     from the page. Without an allow-list the preflight fails and every span is
+#     dropped at the browser. Origins are the demo shop (:3333) and the session
+#     timeline viewer (:3399); replace them with your own app origins.
+#
+#  2. clickhouse `user_defined_executable_functions_config` — upstream ships the
+#     glob '*function.yaml', which never matches the mounted `functions.yaml`, so
+#     the histogramQuantile UDF is never loaded and every histogram-percentile
+#     query 500s. GLASSPANE's p75/p95 Web-Vitals panels depend on it.
+#
+#  3. clickhouse functions.yaml `quantile` argument type — declared
+#     Array(Float64) upstream, but SigNoz's query generator calls
+#     histogramQuantile(buckets, counts, 0.75) with a scalar, so percentile
+#     queries fail with TYPE_MISMATCH. Float64 matches upstream SigNoz's
+#     custom-function.xml.
+#
+#  4. clickhouse `metric_log` is removed. Not a GLASSPANE requirement, but the
+#     verified instance ran without it: its merges looped pathologically (~80/min,
+#     each peaking 6.2 GiB on a 53k-row, ~1300-column table), tripping the
+#     server-wide memory limit and killing telemetry queries at random with
+#     MEMORY_LIMIT_EXCEEDED. SigNoz reads nothing from system.metric_log. Drop
+#     this patch if you want stock behaviour.
+#
+# Deltas 2 and 3 were found by debugging this instance; they are not
+# GLASSPANE-specific hacks — any SigNoz user running histogram percentiles on
+# this compose flavour hits them.
+apiVersion: v1alpha1
+kind: Installation
+metadata:
+  name: signoz
+spec:
+  deployment:
+    mode: docker
+    flavor: compose
+  patches:
+    # 1. Let instrumented browser origins POST OTLP to the collector.
+    - target: deployment/ingester/ingester.yaml
+      type: jsonpatch
+      operations:
+        - op: add
+          path: /receivers/otlp/protocols/http/cors
+          value:
+            allowed_origins:
+              - http://localhost:3333
+              - http://127.0.0.1:3333
+              - http://localhost:3399
+              - http://127.0.0.1:3399
+            allowed_headers:
+              - '*'
+    # 2. Load the mounted functions.yaml so histogramQuantile exists.
+    # 4. Disable system.metric_log (instance stability — see note above).
+    - target: deployment/telemetrystore/clickhouse/config-0-0.yaml
+      type: jsonpatch
+      operations:
+        - op: replace
+          path: /user_defined_executable_functions_config
+          value: '*functions.yaml'
+        - op: remove
+          path: /metric_log
+    # 3. Scalar quantile argument, matching SigNoz's query generator.
+    - target: deployment/telemetrystore/clickhouse/functions.yaml
+      type: jsonpatch
+      operations:
+        - op: replace
+          path: /functions/argument/2/type
+          value: Float64
