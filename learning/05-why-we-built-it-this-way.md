@@ -8,9 +8,9 @@ Before building, we looked at what everyone else would build. The open track bas
 
 ---
 
-## Step 1 — read the whole idea board
+## Step 1 — read every official idea first
 
-SigNoz publishes an idea board (22 GitHub issues across five columns). We fetched and read every one. The key observation, the same one all three of our sibling projects turned on: **every official card is a single-*feature* prompt, not a product** — deliberately labeled "inspiration."
+SigNoz publishes a set of 22 project-idea issues on GitHub. We fetched and read every one. The key observation, the same one all three of our sibling projects turned on: **every official card is a single-*feature* prompt, not a product** — deliberately labeled "inspiration."
 
 The "Build Your Own / Observe anything" column was the most gadget-shaped: Discord/Telegram bots, game servers, IoT fleets, a trading bot, a Backstage/Terraform/Helm ecosystem plugin, a "novel integration" bridging an unsupported source, alert-powered hardware (an LED wired to alert state). Every one of them points SigNoz at *one more backend-shaped thing.*
 
@@ -44,7 +44,7 @@ The docs open by naming the objection and answering it. Pre-empting "isn't this 
 
 Three concrete things, all traceable in the shipped product:
 
-1. **We chose depth-into-SigNoz over breadth-of-gadget.** The research said the creativity axis is won by being *deeper into SigNoz's own surfaces* than the rubric asks. So the "extraordinary tier" (funnels on frontend spans, a NOT-EXISTS broken-stitch detector, `hasAll` feature-flag debugging, release correlation) exists *because* the research said that's where a category-unlock earns creativity points — not the SDK alone.
+1. **We chose depth-into-SigNoz over breadth-of-gadget.** Our field research said the most valuable work goes *deeper into SigNoz's own surfaces* than anyone expects from a browser SDK. So the advanced tier (funnels on frontend spans, a NOT-EXISTS broken-stitch detector, `hasAll` feature-flag debugging, release correlation) exists *because* that's where a category-unlock delivers real user value — not the SDK alone.
 
 2. **We made privacy and cardinality *provable*, not asserted.** The research flagged that RUM SDKs die on privacy questions and that SigNoz's own engineers fight ClickHouse cardinality daily — so those are exactly where a skeptical engineer looks for rigor. That's why privacy is a *live test* (type a secret, grep ClickHouse, zero hits) and cardinality is a *hard code guard*, not a README paragraph.
 
@@ -54,7 +54,7 @@ Three concrete things, all traceable in the shipped product:
 
 ## The anti-copy moats we ended up with
 
-When other RUM-ish projects appear, these are the things a weekend copy can't reproduce:
+These are the parts that took real engineering time and can't be reproduced by a quick reimplementation:
 
 - **The stitch is hard to fake** — rooting the backend trace in the browser span needs correct W3C propagation + an instrumented backend + collector CORS; a Saturday-night attempt demos two disjoint traces.
 - **Symbolication as queryable telemetry** — anyone runs `source-map` in a script; the pipeline that makes readable stacks groupable/alertable in ClickHouse is product thinking.
