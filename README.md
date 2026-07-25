@@ -8,6 +8,8 @@
 
 **9.89 KB** gz (gate ≤ 15) · **92 offline tests** (83 SDK · 9 CLI) · **3 browser engines** live-verified · Web Vitals · sessions · errors · rage clicks · symbolicated stacks · **MIT**
 
+▶ **Watch it work (3:36):** https://youtu.be/f_IzsjmIAgs
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178c6.svg)](packages/browser)
 [![Last commit](https://img.shields.io/github/last-commit/vinayaksonthalia/glasspane.svg)](https://github.com/vinayaksonthalia/glasspane/commits)
